@@ -1,27 +1,25 @@
-import {
-  useState,
-  useMemo,
-  useRef,
-  useLayoutEffect,
-  useEffect,
-  useCallback,
-  type PointerEvent as ReactPointerEvent,
-} from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useVTNavigate as useNavigate } from '../../../hooks/useVTNavigate';
-import { motion, AnimatePresence, LayoutGroup } from 'framer-motion';
 import {
-  Search,
-  Plus,
-  Sparkles,
-  X,
-  Download,
+  ArrowRight,
   Box,
+  Check,
+  Download,
   Layers,
-  Cpu,
-  CheckCircle2,
-  Eye,
+  Plus,
+  Search,
+  X,
 } from 'lucide-react';
 import { COMMUNITY_FILTERS, type FaceCount } from '../../../constants/models';
+
+import chibiMechImg from '../../../assets/community/chibi-mech.jpg';
+import scifiHelmetImg from '../../../assets/community/scifi-helmet.jpg';
+import dragonBustImg from '../../../assets/community/dragon-bust.jpg';
+import hovercraftImg from '../../../assets/community/hovercraft.jpg';
+import valkyrieFigureImg from '../../../assets/community/valkyrie-figure.jpg';
+import mechaArmorImg from '../../../assets/community/mecha-armor.jpg';
+import kitsuneGuardianImg from '../../../assets/community/kitsune-guardian.jpg';
+import voronoiMonolithImg from '../../../assets/community/voronoi-monolith.jpg';
 
 export interface CommunityCardItem {
   id: string;
@@ -31,7 +29,6 @@ export interface CommunityCardItem {
   tag: string;
   categories: string[];
   author: string;
-  likes: number;
   faceCount: string;
   vertexCount: string;
   topology: string;
@@ -45,198 +42,144 @@ const COMMUNITY_ITEMS: CommunityCardItem[] = [
   {
     id: '1',
     title: 'Chibi Mech Warrior',
-    subtitle: 'Mô hình robot mini mạ đồng stylized chuẩn in SLA',
-    imageUrl: 'https://images.unsplash.com/photo-1485827404703-89b55fcc595e?w=700&auto=format&fit=crop&q=80',
-    tag: 'Chibi 3D Figures',
+    subtitle: 'Tượng robot mini tỷ lệ chibi chuẩn in Resin SLA',
+    imageUrl: chibiMechImg,
+    tag: 'Tượng Chibi',
     categories: ['Đề xuất', 'Nhân vật hoạt hình', 'In 3D Printing: In Đa Chiều'],
     author: 'StudioZenkai',
-    likes: 342,
     faceCount: '1.2M',
     vertexCount: '604,280',
     topology: 'Quad-Dominant Manifold',
     uvStatus: '4K UDIM Unwrapped',
-    printSpec: 'Watertight · Hollowed 2.0mm',
+    printSpec: 'Watertight · Hollowed 2.0 mm',
     fileFormats: 'STL · OBJ · GLB',
-    prompt: 'Chibi mech warrior robot figurine, stylized armor, studio crimson accents, 3D printing ready',
+    prompt: 'Chibi mech warrior robot figurine, matte off-white resin with bronze and vermilion accents, 3D printing ready',
   },
   {
     id: '2',
-    title: 'Cyber Cyberpunk Helmet',
-    subtitle: 'Nón giáp tương lai phong cách Cyberpunk đa mảnh ghép',
-    imageUrl: 'https://images.unsplash.com/photo-1578632767115-351597cf2477?w=700&auto=format&fit=crop&q=80',
-    tag: 'In 3D Printing',
+    title: 'Mũ giáp Sci-Fi đa mảnh',
+    subtitle: 'Mẫu mũ giáp tương lai tách 6 mảnh ghép chuẩn cosplay',
+    imageUrl: scifiHelmetImg,
+    tag: 'In 3D Cosplay',
     categories: ['Đề xuất', 'In 3D Printing: In Đa Chiều', 'Phát triển trò chơi'],
     author: 'NeoCraft3D',
-    likes: 512,
     faceCount: '1.5M',
     vertexCount: '752,910',
     topology: 'High-Density Tri/Quad',
     uvStatus: 'PBR Metallic-Roughness',
-    printSpec: 'Watertight · Split 6 Parts',
+    printSpec: 'Watertight · Tách 6 mảnh',
     fileFormats: 'STL · OBJ · 3MF',
-    prompt: 'Sci-fi futuristic helmet with neon visor, high detail polygon mesh, wearable cosplay prop',
+    prompt: 'Multi-part sci-fi helmet prototype in matte ivory and charcoal resin with terracotta visor trim',
   },
   {
     id: '3',
-    title: 'Dragon Ancient Bust',
-    subtitle: 'Tượng rồng cổ đại chạm khắc vảy nổi độ phân giải siêu cao',
-    imageUrl: 'https://images.unsplash.com/photo-1634017839464-5c339ebe3cb4?w=700&auto=format&fit=crop&q=80',
-    tag: 'Art Collectible',
+    title: 'Tượng bán thân Rồng cổ',
+    subtitle: 'Điêu khắc vảy nổi độ phân giải cao cho máy in SLA 8K',
+    imageUrl: dragonBustImg,
+    tag: 'Điêu khắc 8K',
     categories: ['Đề xuất', 'Nghệ thuật số', 'In 3D Printing: In Đa Chiều'],
     author: 'MythosLab',
-    likes: 278,
     faceCount: '2.0M',
     vertexCount: '1,012,400',
     topology: 'ZRemesh Sculpt SDF',
     uvStatus: '8K Displacement Map',
     printSpec: 'Watertight · Resin SLA 8K',
-    fileFormats: 'STL · OBJ · ZTL',
-    prompt: 'Ancient dragon stone bust sculpture, realistic scales and horns, museum quality 3D render',
+    fileFormats: 'STL · OBJ · GLB',
+    prompt: 'Ancient dragon bust sculpture in matte stone-grey resin, carved scales and horns on circular plinth',
   },
   {
     id: '4',
-    title: 'Low-Poly Racing Hovercraft',
-    subtitle: 'Phương tiện bay sci-fi tối ưu hóa lưới đa giác cho Game Engine',
-    imageUrl: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=700&auto=format&fit=crop&q=80',
+    title: 'Tàu đệm khí Low-Poly',
+    subtitle: 'Mô hình xe đua tối ưu lưới nhẹ cho game và in FDM',
+    imageUrl: hovercraftImg,
     tag: 'Game Asset',
     categories: ['Đề xuất', 'Phát triển trò chơi'],
     author: 'PixelForge',
-    likes: 195,
     faceCount: '50k',
     vertexCount: '25,840',
     topology: 'Clean Game-Ready Quads',
     uvStatus: '2K Atlas Baked Normal',
-    printSpec: 'Manifold · FDM Supportless',
+    printSpec: 'Manifold · FDM không support',
     fileFormats: 'FBX · OBJ · STL',
-    prompt: 'Retro futuristic hovercraft vehicle, optimized 50k poly count for real-time game engines',
+    prompt: 'Faceted low-poly racing hovercraft model in matte PLA with terracotta stripes and slate thrusters',
   },
   {
     id: '5',
-    title: 'Valkyrie Anime Action Figure',
-    subtitle: 'Tượng nữ chiến binh anime tỉ lệ 1/7 kèm bệ đỡ đôi cánh',
-    imageUrl: 'https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=700&auto=format&fit=crop&q=80',
-    tag: 'Anime Collectible',
+    title: 'Tượng Valkyrie tỷ lệ 1/7',
+    subtitle: 'Mẫu garage kit resin có cánh tách khớp kèm đế tròn',
+    imageUrl: valkyrieFigureImg,
+    tag: 'Garage Kit',
     categories: ['Đề xuất', 'Nhân vật hoạt hình', 'Nghệ thuật số'],
     author: 'ValkyrieArt',
-    likes: 689,
     faceCount: '1.8M',
     vertexCount: '908,650',
     topology: 'Sub-D Garage Kit Mesh',
-    uvStatus: '4K Stylized Cel/PBR',
-    printSpec: 'Watertight · Keyed Joints',
+    uvStatus: '4K Stylized PBR',
+    printSpec: 'Watertight · Khớp chốt lắp ráp',
     fileFormats: 'STL · OBJ · GLB',
-    prompt: 'Anime female warrior action figure with dual wings and display base, garage kit 1/7 scale',
+    prompt: '1/7 scale unpainted matte ivory SLA resin winged valkyrie figurine with circular display plinth',
   },
   {
     id: '6',
-    title: 'Mecha Exoskeleton Armor',
-    subtitle: 'Bộ giáp cơ khí hạng nặng tối ưu rigging & in 3D khớp động',
-    imageUrl: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=700&auto=format&fit=crop&q=80',
-    tag: 'Game Asset',
-    categories: ['Phát triển trò chơi', 'In 3D Printing: In Đa Chiều'],
+    title: 'Khung giáp Mecha khớp động',
+    subtitle: 'Bộ giáp cơ khí tối ưu rigging và in khớp cầu lắp ráp',
+    imageUrl: mechaArmorImg,
+    tag: 'Cơ khí khớp động',
+    categories: ['Đề xuất', 'Phát triển trò chơi', 'In 3D Printing: In Đa Chiều'],
     author: 'KuroMecha',
-    likes: 418,
     faceCount: '500k',
     vertexCount: '254,120',
     topology: 'Articulated Quad Mesh',
     uvStatus: '4K PBR Hard-Surface',
-    printSpec: 'Ball-Joint Articulated · FDM/SLA',
+    printSpec: 'Khớp cầu · FDM / SLA',
     fileFormats: 'FBX · STL · GLB',
-    prompt: 'Heavy mecha exoskeleton suit with articulated joints, hard-surface 3D model',
+    prompt: 'Articulated hard-surface mecha exoskeleton 3D model in matte alabaster and charcoal resin joints',
   },
   {
     id: '7',
-    title: 'Kitsune Spirit Guardian',
-    subtitle: 'Tượng linh hồ chín đuôi phong cách điêu khắc nghệ thuật số',
-    imageUrl: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=700&auto=format&fit=crop&q=80',
+    title: 'Linh hồ chín đuôi Kitsune',
+    subtitle: 'Tượng trưng bày bề mặt gốm lì với dải lụa uốn lượn',
+    imageUrl: kitsuneGuardianImg,
     tag: 'Nhân vật hoạt hình',
-    categories: ['Nhân vật hoạt hình', 'Nghệ thuật số'],
+    categories: ['Đề xuất', 'Nhân vật hoạt hình', 'Nghệ thuật số'],
     author: 'AkiraSculpt',
-    likes: 530,
     faceCount: '1.5M',
     vertexCount: '760,400',
     topology: 'High-Res Sculpt Mesh',
     uvStatus: '4K Hand-Painted Albedo',
     printSpec: 'Watertight · Resin SLA 8K',
     fileFormats: 'STL · OBJ · GLB',
-    prompt: 'Nine-tailed fox spirit guardian figurine, dynamic swirling tails, anime resin statue',
+    prompt: 'Sculpted nine-tailed fox spirit guardian figurine in ceramic-matte ivory resin with vermilion ribbons',
   },
   {
     id: '8',
-    title: 'Obsidian Celestial Monolith',
-    subtitle: 'Tác phẩm điêu khắc trừu tượng hình học chuẩn in 3D trưng bày',
-    imageUrl: 'https://images.unsplash.com/photo-1541701494587-cb58502866ab?w=700&auto=format&fit=crop&q=80',
-    tag: 'Nghệ thuật số',
-    categories: ['Nghệ thuật số', 'In 3D Printing: In Đa Chiều'],
+    title: 'Khối điêu khắc Voronoi',
+    subtitle: 'Cấu trúc lưới tham số kiến trúc in trực tiếp không cần đỡ',
+    imageUrl: voronoiMonolithImg,
+    tag: 'Kiến trúc số',
+    categories: ['Đề xuất', 'Nghệ thuật số', 'In 3D Printing: In Đa Chiều'],
     author: 'AetherForm',
-    likes: 264,
     faceCount: '1.0M',
     vertexCount: '502,110',
     topology: 'Procedural Voronoi SDF',
     uvStatus: 'Procedural Triplanar',
-    printSpec: 'Supportless · SLA/SLS Ready',
+    printSpec: 'Không support · SLA / SLS',
     fileFormats: 'STL · OBJ · 3MF',
-    prompt: 'Abstract celestial monolith sculpture with intricate parametric lattice structure',
+    prompt: 'Architectural parametric Voronoi lattice monolith sculpture 3D-printed in matte terracotta sandstone resin',
   },
 ];
-
-interface BoundingBoxSnapshot {
-  left: number;
-  top: number;
-  width: number;
-  height: number;
-}
 
 export default function CommunitySection() {
   const navigate = useNavigate();
   const [activeFilter, setActiveFilter] = useState<string>(COMMUNITY_FILTERS[0]);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedItem, setSelectedItem] = useState<CommunityCardItem | null>(null);
-  const [originRect, setOriginRect] = useState<BoundingBoxSnapshot | null>(null);
-  const [showWireframeOverlay, setShowWireframeOverlay] = useState(true);
+  const [showWireframeOverlay, setShowWireframeOverlay] = useState(false);
   const [downloadNotice, setDownloadNotice] = useState<string | null>(null);
 
-  // Sliding Underline Indicator state
-  const tabsContainerRef = useRef<HTMLDivElement>(null);
-  const tabButtonRefs = useRef<Record<string, HTMLButtonElement | null>>({});
-  const [underlineStyle, setUnderlineStyle] = useState<{ left: number; width: number }>({
-    left: 0,
-    width: 56,
-  });
-
-  // Card refs and Lightbox modal ref for Archetype C FLIP transition
-  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
-  const lightboxModalRef = useRef<HTMLDivElement>(null);
-  const lightboxBackdropRef = useRef<HTMLDivElement>(null);
-  const isClosingRef = useRef(false);
-
-  // Measure active category tab for smooth sliding underline
-  const updateSlidingUnderline = useCallback(() => {
-    const container = tabsContainerRef.current;
-    const activeBtn = tabButtonRefs.current[activeFilter];
-    if (!container || !activeBtn) return;
-
-    const containerRect = container.getBoundingClientRect();
-    const btnRect = activeBtn.getBoundingClientRect();
-    setUnderlineStyle({
-      left: btnRect.left - containerRect.left,
-      width: btnRect.width,
-    });
-  }, [activeFilter]);
-
-  useLayoutEffect(() => {
-    updateSlidingUnderline();
-  }, [updateSlidingUnderline]);
-
-  useEffect(() => {
-    window.addEventListener('resize', updateSlidingUnderline);
-    return () => window.removeEventListener('resize', updateSlidingUnderline);
-  }, [updateSlidingUnderline]);
-
-  // Filter items based on active category tab and search query
   const filteredItems = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    const matched = COMMUNITY_ITEMS.filter((item) => {
+    return COMMUNITY_ITEMS.filter((item) => {
       const matchesFilter = item.categories.includes(activeFilter);
       const matchesSearch =
         !q ||
@@ -246,187 +189,24 @@ export default function CommunitySection() {
         item.faceCount.toLowerCase().includes(q);
       return matchesFilter && matchesSearch;
     });
-    return matched;
   }, [activeFilter, searchQuery]);
 
-  // 3D Card Pointer-Move Tilt + Specular Sheen
-  const handleCardPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    const rect = el.getBoundingClientRect();
-    const x = e.clientX - rect.left;
-    const y = e.clientY - rect.top;
-    const px = x / rect.width - 0.5;
-    const py = y / rect.height - 0.5;
-
-    const rotY = px * 13;
-    const rotX = py * -11;
-
-    el.style.setProperty('--card-mx', `${x.toFixed(1)}px`);
-    el.style.setProperty('--card-my', `${y.toFixed(1)}px`);
-    el.style.transform = `perspective(820px) rotateX(${rotX.toFixed(2)}deg) rotateY(${rotY.toFixed(2)}deg) scale3d(1.02, 1.02, 1.02)`;
-  };
-
-  const handleCardPointerLeave = (e: ReactPointerEvent<HTMLDivElement>) => {
-    const el = e.currentTarget;
-    el.style.transform = 'perspective(820px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
-  };
-
-  // Open FLIP Lightbox capturing First bounding rect
-  const handleCardClick = (item: CommunityCardItem) => {
-    const cardEl = cardRefs.current[item.id];
-    if (cardEl) {
-      const rect = cardEl.getBoundingClientRect();
-      setOriginRect({
-        left: rect.left,
-        top: rect.top,
-        width: rect.width,
-        height: rect.height,
-      });
-    } else {
-      setOriginRect(null);
-    }
-    isClosingRef.current = false;
+  const handleCloseModal = useCallback(() => {
+    setSelectedItem(null);
     setDownloadNotice(null);
-    setSelectedItem(item);
-  };
+  }, []);
 
-  // Execute FLIP Bounding-Rect expansion animation on mount
-  useLayoutEffect(() => {
-    if (!selectedItem || !lightboxModalRef.current) return;
-    const modalEl = lightboxModalRef.current;
-    const backdropEl = lightboxBackdropRef.current;
-
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      return;
-    }
-
-    if (backdropEl) {
-      backdropEl.animate([{ opacity: 0 }, { opacity: 1 }], {
-        duration: 380,
-        easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
-        fill: 'forwards',
-      });
-    }
-
-    if (originRect) {
-      const lastRect = modalEl.getBoundingClientRect();
-      const dx =
-        originRect.left +
-        originRect.width / 2 -
-        (lastRect.left + lastRect.width / 2);
-      const dy =
-        originRect.top +
-        originRect.height / 2 -
-        (lastRect.top + lastRect.height / 2);
-      const sx = Math.max(0.2, originRect.width / Math.max(1, lastRect.width));
-      const sy = Math.max(0.2, originRect.height / Math.max(1, lastRect.height));
-
-      modalEl.animate(
-        [
-          {
-            transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
-            opacity: 0.45,
-          },
-          {
-            transform: 'translate3d(0px, 0px, 0px) scale(1, 1)',
-            opacity: 1,
-          },
-        ],
-        {
-          duration: 540,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          fill: 'forwards',
-        }
-      );
-    }
-  }, [selectedItem, originRect]);
-
-  // Reverse FLIP animation on close
-  const handleCloseLightbox = useCallback(() => {
-    if (!selectedItem || isClosingRef.current) return;
-    const modalEl = lightboxModalRef.current;
-    const backdropEl = lightboxBackdropRef.current;
-    const cardEl = cardRefs.current[selectedItem.id];
-
-    if (
-      !modalEl ||
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      setSelectedItem(null);
-      return;
-    }
-
-    isClosingRef.current = true;
-    const destRect = cardEl ? cardEl.getBoundingClientRect() : originRect;
-
-    if (backdropEl) {
-      backdropEl.animate([{ opacity: 1 }, { opacity: 0 }], {
-        duration: 300,
-        easing: 'cubic-bezier(0.22, 0.61, 0.36, 1)',
-        fill: 'forwards',
-      });
-    }
-
-    if (destRect) {
-      const currentRect = modalEl.getBoundingClientRect();
-      const dx =
-        destRect.left +
-        destRect.width / 2 -
-        (currentRect.left + currentRect.width / 2);
-      const dy =
-        destRect.top +
-        destRect.height / 2 -
-        (currentRect.top + currentRect.height / 2);
-      const sx = Math.max(0.2, destRect.width / Math.max(1, currentRect.width));
-      const sy = Math.max(0.2, destRect.height / Math.max(1, currentRect.height));
-
-      const anim = modalEl.animate(
-        [
-          {
-            transform: 'translate3d(0px, 0px, 0px) scale(1, 1)',
-            opacity: 1,
-          },
-          {
-            transform: `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})`,
-            opacity: 0,
-          },
-        ],
-        {
-          duration: 320,
-          easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
-          fill: 'forwards',
-        }
-      );
-      anim.onfinish = () => {
-        setSelectedItem(null);
-        isClosingRef.current = false;
-      };
-    } else {
-      setSelectedItem(null);
-      isClosingRef.current = false;
-    }
-  }, [selectedItem, originRect]);
-
-  // Close Lightbox on Escape key
   useEffect(() => {
     if (!selectedItem) return;
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        handleCloseLightbox();
-      }
+      if (e.key === 'Escape') handleCloseModal();
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedItem, handleCloseLightbox]);
+  }, [selectedItem, handleCloseModal]);
 
   const handleOpenInStudio = (item: CommunityCardItem) => {
-    const mappedFaceCount: FaceCount =
-      item.faceCount === '50k'
-        ? '50k'
-        : item.faceCount === '1.5M'
-          ? '1.5M'
-          : '1.5M';
-
+    const mappedFaceCount: FaceCount = item.faceCount === '50k' ? '50k' : '1.5M';
     setSelectedItem(null);
     navigate('/create', {
       state: {
@@ -440,7 +220,7 @@ export default function CommunitySection() {
   const handleDownloadMesh = (item: CommunityCardItem) => {
     const slug = item.title.toLowerCase().replace(/[^a-z0-9]+/g, '-');
     const objContent = [
-      `# THE BOYS 7.1 Spatial Mesh Export`,
+      `# THE BOYS 7.1 Spatial Mesh Sample`,
       `# Model: ${item.title}`,
       `# Author: @${item.author}`,
       `# Face Count: ${item.faceCount} (${item.topology})`,
@@ -449,10 +229,10 @@ export default function CommunitySection() {
       `v 0.500000 -0.500000 0.500000`,
       `v -0.500000 0.500000 0.500000`,
       `v 0.500000 0.500000 0.500000`,
-      `v -0.500000 0.500000 -0.500000`,
-      `v 0.500000 0.500000 -0.500000`,
       `v -0.500000 -0.500000 -0.500000`,
       `v 0.500000 -0.500000 -0.500000`,
+      `v -0.500000 0.500000 -0.500000`,
+      `v 0.500000 0.500000 -0.500000`,
       `f 1 2 4 3`,
       `f 3 4 6 5`,
       `f 5 6 8 7`,
@@ -471,114 +251,44 @@ export default function CommunitySection() {
     document.body.removeChild(link);
     URL.revokeObjectURL(url);
 
-    setDownloadNotice(`Đã xuất gói lưới 3D (${slug}-${item.faceCount}.obj)`);
+    setDownloadNotice(`Đã tải tệp mẫu ${slug}-${item.faceCount}.obj`);
   };
 
   return (
-    <section
-      id="community-showcase"
-      className="relative z-20 -ml-[64px] md:-ml-[72px] pl-[64px] md:pl-[72px] w-[calc(100%+64px)] md:w-[calc(100%+72px)] select-none bg-[#F6F3EE]"
-    >
-      {/* Seamless transition */}
-      <div
-        className="w-full h-16 pointer-events-none"
-        style={{
-          background:
-            'linear-gradient(to bottom, transparent 0%, #F6F3EE 100%)',
-        }}
-        aria-hidden="true"
-      />
-
-      {/* Community Section content */}
-      <div className="w-full pt-2 pb-16 bg-[#F6F3EE]">
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.7, ease: [0.16, 1, 0.3, 1] }}
-          className="w-full max-w-[1440px] mx-auto px-5 sm:px-8 md:px-10"
-        >
-        {/* Header & Filter Bar */}
-        <div
-          data-choreo="filter-bar"
-          className="flex items-center justify-between gap-4 pb-3.5 border-b border-[#E2D9D0] flex-wrap"
-        >
-          {/* Left: Section Title & Animated Sliding Underline Category Tabs */}
-          <div className="flex items-center gap-6 flex-wrap">
-            <h2 className="text-xl md:text-[22px] font-bold text-[#231F1E] tracking-tight flex items-center gap-2.5">
-              <span>Cộng đồng sáng tạo 3D</span>
+    <section id="community-showcase" className="w-full bg-[#F6F3EE]">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 py-16 lg:py-24">
+        {/* Header & Controls */}
+        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#231F1E]/8">
+          <div className="space-y-2">
+            <p className="font-mono text-xs text-[#7B7266] tabular-nums">
+              Thư viện mẫu đã in thử
+            </p>
+            <h2 className="text-[28px] sm:text-[34px] font-medium leading-[1.15] tracking-[-0.02em] text-[#231F1E]">
+              Cộng đồng sáng tạo 3D
             </h2>
-
-            {/* Desktop Category Tabs with Sliding Underline & Soft Pill Indicator */}
-            <div
-              ref={tabsContainerRef}
-              className="hidden lg:flex items-center gap-5 text-xs font-medium relative py-1"
-            >
-              {COMMUNITY_FILTERS.map((filter) => {
-                const isActive = activeFilter === filter;
-                return (
-                  <button
-                    key={filter}
-                    ref={(el) => {
-                      tabButtonRefs.current[filter] = el;
-                    }}
-                    type="button"
-                    onClick={() => setActiveFilter(filter)}
-                    className={`relative px-2.5 py-1.5 rounded-full transition-colors duration-300 cursor-pointer whitespace-nowrap z-10 ${
-                      isActive
-                        ? 'text-[#B83B2A] font-bold'
-                        : 'text-[#7A706C] hover:text-[#231F1E]'
-                    }`}
-                  >
-                    {isActive && (
-                      <motion.span
-                        layoutId="desktop-community-tab-glow"
-                        className="absolute inset-0 rounded-full bg-[#FDF2F0] border border-[#B83B2A]/25 -z-10"
-                        transition={{
-                          type: 'spring',
-                          stiffness: 380,
-                          damping: 32,
-                        }}
-                      />
-                    )}
-                    {filter}
-                  </button>
-                );
-              })}
-
-              {/* Animated Sliding Underline Indicator */}
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 h-[2px] rounded-full bg-[#B83B2A]"
-                style={{
-                  width: `${underlineStyle.width}px`,
-                  transform: `translate3d(${underlineStyle.left}px, 0, 0)`,
-                  transition:
-                    'transform 420ms var(--ease-expo), width 420ms var(--ease-expo)',
-                }}
-              />
-            </div>
           </div>
 
-          {/* Right: Search Pill + Vermilion Button "+ Đăng mô hình" */}
-          <div className="flex items-center gap-3 ml-auto">
+          <div className="flex flex-wrap items-center gap-3">
             <div className="relative flex items-center">
-              <Search className="w-3.5 h-3.5 text-[#7A706C] absolute left-3 pointer-events-none" />
+              <Search
+                className="w-4 h-4 text-[#7B7266] absolute left-3 pointer-events-none"
+                strokeWidth={1.5}
+              />
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Tìm mẫu, tác giả..."
-                className="pl-8 pr-3.5 py-1.5 h-[36px] bg-[#FFFFFF] hover:bg-[#EFEAE2] focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] rounded-full text-xs text-[#231F1E] placeholder:text-[#7A706C] outline-none w-36 sm:w-44 focus:w-56 transition-all duration-300 shadow-xs"
+                placeholder="Tìm mẫu hoặc tác giả"
+                className="h-9 w-56 pl-9 pr-8 rounded-lg bg-[#FDFBF7] border border-[#231F1E]/12 focus:border-[#B83B2A] text-sm text-[#231F1E] placeholder:text-[#7B7266] outline-none transition-colors duration-150"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => setSearchQuery('')}
-                  className="absolute right-2.5 text-[#7A706C] hover:text-[#231F1E] cursor-pointer"
-                  title="Xóa tìm kiếm"
+                  className="absolute right-2.5 text-[#7B7266] hover:text-[#231F1E] cursor-pointer"
+                  aria-label="Xóa tìm kiếm"
                 >
-                  <X className="w-3 h-3" />
+                  <X className="w-3.5 h-3.5" strokeWidth={1.5} />
                 </button>
               )}
             </div>
@@ -586,16 +296,16 @@ export default function CommunitySection() {
             <button
               type="button"
               onClick={() => navigate('/create')}
-              className="inline-flex items-center justify-center gap-1.5 px-4 py-2 h-[36px] rounded-full bg-[#B83B2A] hover:bg-[#9E2F20] text-white font-bold text-xs shadow-xs hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap cursor-pointer"
+              className="h-9 px-4 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-xs font-medium inline-flex items-center gap-1.5 transition-colors duration-150 active:scale-[0.98] whitespace-nowrap cursor-pointer"
             >
-              <Plus className="w-3.5 h-3.5 text-white stroke-[2.8]" />
+              <Plus className="w-4 h-4" strokeWidth={1.5} />
               <span>Đăng mô hình</span>
             </button>
           </div>
         </div>
 
-        {/* Mobile / Tablet Filter Bar */}
-        <div className="flex lg:hidden items-center gap-2 py-3 overflow-x-auto text-xs border-b border-[#E2D9D0] no-scrollbar">
+        {/* Category Tabs — Quiet flat underline, no double pill + underline */}
+        <div className="flex items-center gap-2 py-4 overflow-x-auto no-scrollbar">
           {COMMUNITY_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             return (
@@ -603,366 +313,218 @@ export default function CommunitySection() {
                 key={filter}
                 type="button"
                 onClick={() => setActiveFilter(filter)}
-                className={`relative whitespace-nowrap px-3.5 py-1.5 rounded-full transition-colors duration-300 cursor-pointer z-10 ${
+                className={`h-8 px-3 rounded-lg text-xs font-medium whitespace-nowrap transition-colors duration-150 cursor-pointer ${
                   isActive
-                    ? 'text-[#B83B2A] font-semibold'
-                    : 'text-[#7A706C] hover:text-[#231F1E] bg-[#FFFFFF] border border-[#E2D9D0]'
+                    ? 'bg-[#231F1E] text-[#FDFBF7]'
+                    : 'text-[#5E554A] hover:bg-[#EFE9DF] hover:text-[#231F1E]'
                 }`}
               >
-                {isActive && (
-                  <motion.span
-                    layoutId="mobile-community-tab-pill"
-                    className="absolute inset-0 rounded-full bg-[#FDF2F0] border border-[#B83B2A]/25 shadow-xs -z-10"
-                    transition={{
-                      type: 'spring',
-                      stiffness: 380,
-                      damping: 32,
-                    }}
-                  />
-                )}
                 {filter}
               </button>
             );
           })}
         </div>
 
-        {/* 5-Column 3D Depth-Shaded Card Grid with Smooth Layout & Enter/Exit Transitions */}
-        <LayoutGroup id="community-cards-grid">
-          <motion.div
-            layout
-            transition={{
-              layout: {
-                type: 'spring',
-                stiffness: 290,
-                damping: 28,
-                mass: 0.85,
-              },
-            }}
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4 mt-5 relative min-h-[280px]"
-          >
-            <AnimatePresence mode="popLayout" initial={false}>
-              {filteredItems.map((item, idx) => (
-                <motion.div
-                  key={item.id}
-                  layout
-                  initial={{
-                    opacity: 0,
-                    scale: 0.88,
-                    y: 22,
-                    filter: 'blur(8px)',
-                  }}
-                  animate={{
-                    opacity: 1,
-                    scale: 1,
-                    y: 0,
-                    filter: 'blur(0px)',
-                  }}
-                  exit={{
-                    opacity: 0,
-                    scale: 0.86,
-                    y: 14,
-                    filter: 'blur(6px)',
-                  }}
-                  transition={{
-                    layout: {
-                      type: 'spring',
-                      stiffness: 310,
-                      damping: 28,
-                      mass: 0.8,
-                    },
-                    opacity: { duration: 0.32, delay: idx * 0.035, ease: 'easeOut' },
-                    scale: {
-                      duration: 0.38,
-                      delay: idx * 0.035,
-                      ease: [0.16, 1, 0.3, 1],
-                    },
-                    y: {
-                      duration: 0.38,
-                      delay: idx * 0.035,
-                      ease: [0.16, 1, 0.3, 1],
-                    },
-                    filter: { duration: 0.3, delay: idx * 0.035, ease: 'easeOut' },
-                  }}
-                  className="w-full"
-                >
-                  <div
-                    ref={(el) => {
-                      cardRefs.current[item.id] = el;
-                    }}
-                    data-choreo="card"
-                    data-cursor="card"
-                    onClick={() => handleCardClick(item)}
-                    onPointerMove={handleCardPointerMove}
-                    onPointerLeave={handleCardPointerLeave}
-                    className="showcase-card-3d group flex flex-col justify-end p-3.5"
-                  >
-                    {/* Card Artwork */}
-                    <img
-                      src={item.imageUrl}
-                      alt={item.title}
-                      className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out brightness-90 group-hover:brightness-105"
-                    />
-
-                    {/* Dynamic Pointer-Tracking Specular Sheen */}
-                    <div className="showcase-card-sheen" aria-hidden="true" />
-
-                    {/* Bottom Gradient Scrim */}
-                    <div
-                      className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#231F1E]/85 via-[#231F1E]/40 to-transparent"
-                      aria-hidden="true"
-                    />
-
-                    {/* Top Row: Category Glass Pill (Left) & Monospace Polycount Badge (Right) */}
-                    <div className="absolute top-3 left-3 right-3 z-10 flex items-center justify-between gap-1.5 text-[10px]">
-                      <span className="px-2.5 py-0.5 rounded-full bg-[#FFFFFF]/90 backdrop-blur-md border border-[#E2D9D0] group-hover:border-[#B83B2A]/40 font-medium text-[#231F1E] transition-colors truncate">
-                        {item.tag}
-                      </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#FFFFFF]/90 backdrop-blur-md border border-[#E2D9D0] font-mono-mesh font-semibold text-[#231F1E] shrink-0">
-                        {item.faceCount}
-                      </span>
-                    </div>
-
-                    {/* Bottom Content Footer: Title + Author */}
-                    <div className="relative z-10 flex flex-col gap-0.5 pt-8">
-                      <h3 className="text-xs sm:text-[13.5px] font-bold text-white group-hover:text-[#FDF2F0] transition-colors truncate">
-                        {item.title}
-                      </h3>
-                      <div className="flex items-center justify-between text-[11px] text-zinc-200">
-                        <span className="truncate">bởi @{item.author}</span>
-                        <span className="inline-flex items-center gap-1 text-[10px] text-white opacity-0 group-hover:opacity-100 transition-opacity font-mono-mesh">
-                          <Eye className="w-3 h-3" />
-                          3D
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
-        </LayoutGroup>
-
-        <AnimatePresence>
-          {filteredItems.length === 0 && (
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -12 }}
-              transition={{ duration: 0.25 }}
-              className="w-full py-16 flex flex-col items-center justify-center text-center text-[#7A706C]"
-            >
-              <p className="text-sm">
-                Không tìm thấy mô hình 3D phù hợp với từ khóa &quot;{searchQuery}&quot;.
-              </p>
-              <button
-                type="button"
+        {/* 4-Column Real Studio 3D Gallery */}
+        {filteredItems.length > 0 ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
+            {filteredItems.map((item) => (
+              <article
+                key={item.id}
                 onClick={() => {
-                  setSearchQuery('');
-                  setActiveFilter('Đề xuất');
+                  setDownloadNotice(null);
+                  setShowWireframeOverlay(false);
+                  setSelectedItem(item);
                 }}
-                className="mt-3 px-4 py-1.5 bg-[#B83B2A] text-white rounded-full text-xs font-semibold hover:bg-[#9E2F20] transition-colors cursor-pointer"
+                className="group rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 hover:border-[#231F1E]/20 overflow-hidden flex flex-col cursor-pointer transition-colors duration-150"
               >
-                Xem tất cả mô hình
-              </button>
-            </motion.div>
-          )}
-        </AnimatePresence>
-        </motion.div>
+                <div className="relative aspect-[3/4] w-full bg-[#ECE5DB] overflow-hidden">
+                  <img
+                    src={item.imageUrl}
+                    alt={item.title}
+                    loading="lazy"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+
+                <div className="p-4 flex flex-col gap-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-medium text-[#231F1E] group-hover:text-[#B83B2A] transition-colors duration-150 truncate">
+                      {item.title}
+                    </h3>
+                    <span className="font-mono text-xs text-[#7B7266] tabular-nums shrink-0">
+                      {item.faceCount}
+                    </span>
+                  </div>
+
+                  <p className="text-xs text-[#5E554A] line-clamp-1">
+                    {item.subtitle}
+                  </p>
+
+                  <div className="pt-2 mt-1 border-t border-[#231F1E]/8 flex items-center justify-between text-xs text-[#7B7266]">
+                    <span className="truncate">@{item.author}</span>
+                    <span className="font-mono text-[11px] tabular-nums">{item.tag}</span>
+                  </div>
+                </div>
+              </article>
+            ))}
+          </div>
+        ) : (
+          <div className="py-16 text-center rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 mt-4 space-y-3">
+            <p className="text-sm text-[#5E554A]">
+              Không tìm thấy mô hình phù hợp với từ khóa &ldquo;{searchQuery}&rdquo;
+            </p>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery('');
+                setActiveFilter('Đề xuất');
+              }}
+              className="h-9 px-4 rounded-lg bg-[#231F1E] text-[#FDFBF7] text-xs font-medium hover:bg-[#3A3330] transition-colors duration-150 cursor-pointer"
+            >
+              Xem tất cả mô hình
+            </button>
+          </div>
+        )}
       </div>
 
-      {/* FLIP BOUNDING-RECT LIGHTBOX */}
+      {/* Model Inspection Modal */}
       {selectedItem && (
         <div
-          ref={lightboxBackdropRef}
-          className="fixed inset-0 z-[100] flex items-center justify-center p-4 sm:p-6 bg-[#231F1E]/60 backdrop-blur-md"
-          onClick={handleCloseLightbox}
+          className="fixed inset-0 z-[110] flex items-center justify-center p-4 sm:p-6 bg-[#1F1B16]/55 backdrop-blur-sm"
+          onClick={handleCloseModal}
         >
           <div
-            ref={lightboxModalRef}
             onClick={(e) => e.stopPropagation()}
-            className="relative w-full max-w-3xl rounded-[20px] bg-[#FFFFFF] border border-[#E2D9D0] shadow-2xl text-[#231F1E] overflow-hidden grid grid-cols-1 md:grid-cols-12"
-            style={{ transformOrigin: 'center center' }}
+            className="relative w-full max-w-3xl rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 shadow-[0_16px_48px_rgba(31,27,22,0.18)] text-[#231F1E] overflow-hidden grid grid-cols-1 md:grid-cols-12"
           >
-            {/* Left Column: 3D Viewport Preview & Wireframe Inspection */}
-            <div className="relative md:col-span-6 min-h-[280px] md:min-h-[420px] bg-[#EFEAE2] overflow-hidden flex flex-col justify-between p-4 border-b md:border-b-0 md:border-r border-[#E2D9D0]">
+            {/* Left: Real 3D Model Photograph + Optional Wireframe Grid */}
+            <div className="relative md:col-span-6 min-h-[300px] md:min-h-[440px] bg-[#ECE5DB] overflow-hidden border-b md:border-b-0 md:border-r border-[#231F1E]/8">
               <img
                 src={selectedItem.imageUrl}
                 alt={selectedItem.title}
-                className="absolute inset-0 w-full h-full object-cover brightness-95"
+                className="w-full h-full object-cover"
               />
 
-              {/* Toggleable 3D Topology Wireframe Mesh Overlay */}
               {showWireframeOverlay && (
                 <svg
                   viewBox="0 0 400 460"
-                  className="pointer-events-none absolute inset-0 w-full h-full opacity-55 mix-blend-multiply"
+                  className="pointer-events-none absolute inset-0 w-full h-full opacity-35"
                   fill="none"
+                  aria-hidden="true"
                 >
-                  <defs>
-                    <radialGradient id="lightbox-wf-glow" cx="50%" cy="50%" r="55%">
-                      <stop offset="0%" stopColor="#B83B2A" stopOpacity="0.6" />
-                      <stop offset="70%" stopColor="#B83B2A" stopOpacity="0.22" />
-                      <stop offset="100%" stopColor="#EFEAE2" stopOpacity="0" />
-                    </radialGradient>
-                  </defs>
-                  <circle cx="200" cy="230" r="145" stroke="url(#lightbox-wf-glow)" strokeWidth="1" />
-                  <ellipse cx="200" cy="230" rx="145" ry="52" stroke="#B83B2A" strokeOpacity="0.35" strokeWidth="0.9" strokeDasharray="3 3" />
-                  <ellipse cx="200" cy="230" rx="62" ry="145" stroke="#B83B2A" strokeOpacity="0.35" strokeWidth="0.9" strokeDasharray="3 3" />
-                  <polygon
-                    points="200,70 330,155 330,305 200,390 70,305 70,155"
-                    stroke="#B83B2A"
-                    strokeOpacity="0.4"
-                    strokeWidth="0.9"
-                  />
-                  <line x1="70" y1="155" x2="330" y2="305" stroke="#B83B2A" strokeOpacity="0.26" strokeWidth="0.75" />
-                  <line x1="330" y1="155" x2="70" y2="305" stroke="#B83B2A" strokeOpacity="0.26" strokeWidth="0.75" />
-                  <line x1="200" y1="70" x2="200" y2="390" stroke="#B83B2A" strokeOpacity="0.3" strokeWidth="0.75" />
+                  {Array.from({ length: 12 }).map((_, i) => (
+                    <line
+                      key={`v-${i}`}
+                      x1={i * 36}
+                      y1={0}
+                      x2={i * 36}
+                      y2={460}
+                      stroke="#231F1E"
+                      strokeWidth="0.6"
+                    />
+                  ))}
+                  {Array.from({ length: 14 }).map((_, i) => (
+                    <line
+                      key={`h-${i}`}
+                      x1={0}
+                      y1={i * 36}
+                      x2={400}
+                      y2={i * 36}
+                      stroke="#231F1E"
+                      strokeWidth="0.6"
+                    />
+                  ))}
                 </svg>
               )}
 
-              <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#231F1E]/60 via-transparent to-[#231F1E]/20" />
-
-              {/* Top Overlay Badges */}
-              <div className="relative z-10 flex items-center justify-between gap-2">
-                <span className="px-2.5 py-1 rounded-full bg-[#FFFFFF]/90 backdrop-blur-md border border-[#E2D9D0] text-[11px] font-semibold text-[#231F1E]">
-                  {selectedItem.tag}
-                </span>
-
-                <button
-                  type="button"
-                  onClick={() => setShowWireframeOverlay((v) => !v)}
-                  className={`px-2.5 py-1 rounded-full text-[10.5px] font-mono-mesh border backdrop-blur-md transition-colors cursor-pointer ${
-                    showWireframeOverlay
-                      ? 'bg-[#B83B2A] text-white border-[#B83B2A] font-semibold'
-                      : 'bg-[#FFFFFF]/90 border-[#E2D9D0] text-[#7A706C] hover:text-[#231F1E]'
-                  }`}
-                >
-                  {showWireframeOverlay ? 'WIREFRAME: ON' : 'WIREFRAME: OFF'}
-                </button>
-              </div>
-
-              {/* Bottom Telemetry Strip */}
-              <div className="relative z-10 flex items-center justify-between text-[11px] bg-[#FFFFFF]/95 backdrop-blur-md border border-[#E2D9D0] rounded-xl px-3 py-2">
-                <div className="flex items-center gap-2">
-                  <Box className="w-3.5 h-3.5 text-[#231F1E]" />
-                  <span className="text-[#7A706C]">Face Count:</span>
-                  <span className="font-mono-mesh font-bold text-[#231F1E]">
-                    {selectedItem.faceCount}
-                  </span>
-                </div>
-                <span className="font-mono-mesh text-[10.5px] text-[#7A706C]">
-                  {selectedItem.fileFormats}
-                </span>
-              </div>
+              <button
+                type="button"
+                onClick={() => setShowWireframeOverlay((prev) => !prev)}
+                className="absolute bottom-3 left-3 h-8 px-3 rounded-lg bg-[#FDFBF7]/90 border border-[#231F1E]/12 text-xs font-medium text-[#231F1E] inline-flex items-center gap-1.5 hover:bg-[#FDFBF7] transition-colors cursor-pointer"
+              >
+                <Layers className="w-3.5 h-3.5 text-[#5E554A]" strokeWidth={1.5} />
+                <span>{showWireframeOverlay ? 'Ẩn lưới kiểm tra' : 'Hiện lưới kiểm tra'}</span>
+              </button>
             </div>
 
-            {/* Right Column: 3D Topology Specs & Action Bar */}
-            <div className="md:col-span-6 p-5 sm:p-6 flex flex-col justify-between gap-4">
-              <div>
-                {/* Header */}
+            {/* Right: Spec Sheet & Actions */}
+            <div className="md:col-span-6 p-6 flex flex-col justify-between gap-5">
+              <div className="space-y-4">
                 <div className="flex items-start justify-between gap-3">
                   <div>
-                    <div className="flex items-center gap-1.5 text-[10.5px] font-mono-mesh uppercase tracking-wider text-[#B83B2A] mb-1 font-bold">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>THE BOYS · MÔ HÌNH 3D</span>
-                    </div>
-                    <h3 className="text-lg sm:text-xl font-extrabold text-[#231F1E] leading-snug">
+                    <p className="font-mono text-xs text-[#7B7266]">{selectedItem.tag}</p>
+                    <h3 className="text-xl font-medium text-[#231F1E] mt-1">
                       {selectedItem.title}
                     </h3>
-                    <p className="text-xs text-[#7A706C] mt-0.5">
-                      bởi <span className="text-[#231F1E] font-semibold">@{selectedItem.author}</span> · {selectedItem.likes} lượt thích
+                    <p className="text-xs text-[#5E554A] mt-0.5">
+                      Tác giả @{selectedItem.author}
                     </p>
                   </div>
 
                   <button
                     type="button"
-                    onClick={handleCloseLightbox}
-                    className="p-1.5 rounded-xl bg-[#EFEAE2] hover:bg-[#E2D9D0] border border-[#E2D9D0] text-[#7A706C] hover:text-[#231F1E] transition-colors cursor-pointer"
-                    title="Đóng (ESC)"
+                    onClick={handleCloseModal}
+                    aria-label="Đóng xem chi tiết"
+                    className="w-8 h-8 rounded-lg border border-[#231F1E]/10 bg-[#F6F3EE] hover:bg-[#EFE9DF] flex items-center justify-center text-[#5E554A] hover:text-[#231F1E] transition-colors cursor-pointer shrink-0"
                   >
-                    <X className="w-4 h-4" />
+                    <X className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
 
-                <p className="text-xs text-[#7A706C] mt-3 leading-relaxed">
+                <p className="text-sm text-[#5E554A] leading-relaxed">
                   {selectedItem.subtitle}
                 </p>
 
-                {/* 3D Topology & Mesh Specs Grid */}
-                <div className="grid grid-cols-2 gap-2.5 mt-4">
-                  <div className="p-2.5 rounded-xl bg-[#F6F3EE] border border-[#E2D9D0]">
-                    <span className="text-[10px] text-[#7A706C] uppercase font-mono-mesh flex items-center gap-1">
-                      <Layers className="w-3 h-3 text-[#231F1E]" />
-                      Face Count
-                    </span>
-                    <p className="text-sm font-bold text-[#231F1E] font-mono-mesh mt-0.5">
-                      {selectedItem.faceCount}
-                    </p>
+                {/* Monospace Workshop Spec Table */}
+                <dl className="rounded-xl bg-[#F6F3EE] border border-[#231F1E]/8 p-4 space-y-2 text-xs">
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#7B7266]">Số đa giác</dt>
+                    <dd className="font-mono text-[#231F1E] tabular-nums">{selectedItem.faceCount}</dd>
                   </div>
-
-                  <div className="p-2.5 rounded-xl bg-[#F6F3EE] border border-[#E2D9D0]">
-                    <span className="text-[10px] text-[#7A706C] uppercase font-mono-mesh flex items-center gap-1">
-                      <Cpu className="w-3 h-3 text-[#231F1E]" />
-                      Vertices
-                    </span>
-                    <p className="text-sm font-bold text-[#231F1E] font-mono-mesh mt-0.5">
-                      {selectedItem.vertexCount}
-                    </p>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#7B7266]">Số đỉnh</dt>
+                    <dd className="font-mono text-[#231F1E] tabular-nums">{selectedItem.vertexCount}</dd>
                   </div>
-
-                  <div className="p-2.5 rounded-xl bg-[#F6F3EE] border border-[#E2D9D0]">
-                    <span className="text-[10px] text-[#7A706C] uppercase font-mono-mesh">
-                      Cấu trúc Topology
-                    </span>
-                    <p className="text-xs font-semibold text-[#231F1E] mt-0.5 truncate">
-                      {selectedItem.topology}
-                    </p>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#7B7266]">Cấu trúc lưới</dt>
+                    <dd className="font-mono text-[#231F1E] text-right">{selectedItem.topology}</dd>
                   </div>
-
-                  <div className="p-2.5 rounded-xl bg-[#F6F3EE] border border-[#E2D9D0]">
-                    <span className="text-[10px] text-[#7A706C] uppercase font-mono-mesh flex items-center gap-1">
-                      <CheckCircle2 className="w-3 h-3 text-emerald-700" />
-                      Chuẩn In 3D
-                    </span>
-                    <p className="text-xs font-semibold text-[#231F1E] mt-0.5 truncate">
-                      {selectedItem.printSpec}
-                    </p>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#7B7266]">Thông số xưởng</dt>
+                    <dd className="font-mono text-[#231F1E] text-right">{selectedItem.printSpec}</dd>
                   </div>
-                </div>
-
-                {/* Prompt Box */}
-                <div className="mt-3.5 p-3 rounded-xl bg-[#F6F3EE] border border-[#E2D9D0] text-[11px] text-[#231F1E] font-mono-mesh leading-relaxed">
-                  <span className="text-[10px] uppercase text-[#7A706C] block mb-0.5 font-sans font-bold">
-                    Spatial Prompt:
-                  </span>
-                  &quot;{selectedItem.prompt}&quot;
-                </div>
+                  <div className="flex justify-between gap-4">
+                    <dt className="text-[#7B7266]">Định dạng xuất</dt>
+                    <dd className="font-mono text-[#231F1E]">{selectedItem.fileFormats}</dd>
+                  </div>
+                </dl>
 
                 {downloadNotice && (
-                  <div className="mt-2.5 px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-300 text-emerald-800 text-[11px] font-medium">
-                    {downloadNotice}
-                  </div>
+                  <p className="text-xs text-[#16A34A] flex items-center gap-1.5">
+                    <Check className="w-3.5 h-3.5" strokeWidth={1.5} />
+                    <span>{downloadNotice}</span>
+                  </p>
                 )}
               </div>
 
-              {/* Action Bar: "Mở trong Studio 3D" / "Tải file STL/OBJ" */}
-              <div className="pt-3 border-t border-[#E2D9D0] flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5">
+              <div className="flex flex-col gap-2 pt-3 border-t border-[#231F1E]/8">
                 <button
                   type="button"
                   onClick={() => handleOpenInStudio(selectedItem)}
-                  className="flex-1 py-2.5 px-4 h-[40px] rounded-xl bg-[#B83B2A] hover:bg-[#9E2F20] text-white font-bold text-xs flex items-center justify-center gap-2 shadow-xs transition-all cursor-pointer"
+                  className="h-10 px-4 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
                 >
-                  <Sparkles className="w-4 h-4 text-white" />
+                  <Box className="w-4 h-4" strokeWidth={1.5} />
                   <span>Mở trong Studio 3D</span>
+                  <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                 </button>
-
                 <button
                   type="button"
                   onClick={() => handleDownloadMesh(selectedItem)}
-                  className="py-2.5 px-4 h-[40px] rounded-xl bg-[#FFFFFF] hover:bg-[#EFEAE2] border border-[#E2D9D0] text-xs font-semibold text-[#231F1E] flex items-center justify-center gap-2 transition-all cursor-pointer"
+                  className="h-10 px-4 rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] border border-[#231F1E]/12 text-[#231F1E] text-xs font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
                 >
-                  <Download className="w-3.5 h-3.5" />
-                  <span>Tải file STL/OBJ</span>
+                  <Download className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
+                  <span>Tải lưới tham khảo (.obj)</span>
                 </button>
               </div>
             </div>
