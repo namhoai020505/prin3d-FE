@@ -5,6 +5,7 @@ import Footer from './Footer';
 export default function UserLayout() {
   const location = useLocation();
   const isStudioPage = location.pathname === '/create';
+  const isHomePage = location.pathname === '/';
 
   return (
     <div className="min-h-screen w-full bg-[#F6F3EE] text-[#231F1E] flex overflow-x-hidden selection:bg-[#B83B2A]/15 selection:text-[#B83B2A]">
@@ -21,8 +22,8 @@ export default function UserLayout() {
           <Outlet />
         </main>
 
-        {/* Footer rendered on standard pages, excluded from full-screen Studio */}
-        {!isStudioPage && <Footer />}
+        {/* Home renders closing video portal + quiet bar; app screens (/ticket-prices, /my-bookings, /profile) render quiet bar only */}
+        {!isStudioPage && <Footer showShowcase={isHomePage} />}
       </div>
     </div>
   );
