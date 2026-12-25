@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
 import {
   FaIndustry,
   FaSearch,
@@ -86,6 +86,8 @@ const getStepNumber = (status?: string): number => {
 export const AdminFulfillmentPage: React.FC = () => {
   const { orderId: routeOrderId } = useParams<{ orderId?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const portalBasePath = location.pathname.startsWith('/manager') ? '/manager' : '/admin';
 
   const [orders, setOrders] = useState<OrderSummaryItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -239,13 +241,13 @@ export const AdminFulfillmentPage: React.FC = () => {
   const handleOpenDrawer = (order: OrderSummaryItem) => {
     setSelectedDrawerOrderId(order.id);
     setDrawerOpen(true);
-    navigate(`/admin/fulfillment/${order.id}`);
+    navigate(`${portalBasePath}/fulfillment/${order.id}`);
   };
 
   const handleCloseDrawer = () => {
     setDrawerOpen(false);
     setSelectedDrawerOrderId(null);
-    navigate('/admin/fulfillment');
+    navigate(`${portalBasePath}/fulfillment`);
   };
 
   const getTimelineContext = async (orderId: string) => {
@@ -447,7 +449,7 @@ export const AdminFulfillmentPage: React.FC = () => {
   }, [orders]);
 
   return (
-    <div className="min-h-screen bg-[#070B14] text-slate-100 p-4 lg:p-6 space-y-5 max-w-[1920px] mx-auto">
+    <div className="min-h-full space-y-5 max-w-[1920px] mx-auto">
       {/* Top Banner & KPI Metrics */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <div className="p-3.5 rounded-2xl border border-amber-500/20 bg-amber-500/5 backdrop-blur-md">

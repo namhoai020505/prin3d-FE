@@ -23,11 +23,11 @@ export const Pagination: React.FC<PaginationProps> = ({
   disabled = false,
 }) => {
   return (
-    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/10 px-4 py-3 bg-[#0a0f18]/80 text-xs text-slate-300 select-none">
-      <div className="flex items-center gap-2 text-slate-400">
+    <div className="bento-card flex flex-wrap items-center justify-between gap-3 px-5 py-3 text-xs text-[var(--bento-muted)] select-none">
+      <div className="flex items-center gap-2">
         <span>Hiển thị tối đa {pageSize} mục/trang</span>
         {typeof totalItemsOnPage === 'number' && (
-          <span className="font-mono text-cyan-400/90 font-semibold">
+          <span className="font-mono font-semibold text-[var(--bento-ink)] tabular-nums">
             (Hiện có {totalItemsOnPage} mục)
           </span>
         )}
@@ -38,13 +38,13 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={onPrev}
           disabled={!hasPrevPage || disabled}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition font-medium"
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] px-3.5 text-xs font-medium text-[var(--bento-ink)] hover:bg-[var(--bento-inset)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
-          <ChevronLeft className="w-3.5 h-3.5" />
+          <ChevronLeft className="h-3.5 w-3.5" />
           <span>Trang trước</span>
         </button>
 
-        <div className="flex items-center px-3 py-1.5 rounded-lg border border-cyan-500/30 bg-cyan-950/30 text-cyan-300 font-mono font-bold">
+        <div className="flex h-8 items-center rounded-full bg-[var(--bento-active-bg)] px-3.5 font-mono text-xs font-semibold text-[var(--bento-active-fg)] tabular-nums">
           Trang {page}
         </div>
 
@@ -52,10 +52,10 @@ export const Pagination: React.FC<PaginationProps> = ({
           type="button"
           onClick={onNext}
           disabled={!hasNextPage || disabled}
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-white/10 bg-white/5 hover:bg-white/10 text-slate-200 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition font-medium"
+          className="inline-flex h-8 items-center gap-1 rounded-full border border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] px-3.5 text-xs font-medium text-[var(--bento-ink)] hover:bg-[var(--bento-inset)] disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer transition-colors"
         >
           <span>Trang sau</span>
-          <ChevronRight className="w-3.5 h-3.5" />
+          <ChevronRight className="h-3.5 w-3.5" />
         </button>
       </div>
     </div>
@@ -63,4 +63,3 @@ export const Pagination: React.FC<PaginationProps> = ({
 };
 
 export default Pagination;
-

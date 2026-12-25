@@ -15,16 +15,15 @@ export const EmptyState: React.FC<EmptyStateProps> = ({
   action,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center p-12 text-center border border-dashed border-white/10 rounded-2xl bg-white/[0.02]">
-      <div className="p-3.5 mb-3 rounded-2xl bg-cyan-950/30 border border-cyan-500/20 text-cyan-400">
-        {icon || <Inbox className="w-8 h-8" />}
+    <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] p-12 text-center">
+      <div className="mb-3 flex h-12 w-12 items-center justify-center rounded-full bg-[var(--bento-surface)] text-[var(--bento-muted)] shadow-xs border border-[var(--bento-border)]">
+        {icon || <Inbox className="h-5 w-5" strokeWidth={1.6} />}
       </div>
-      <h3 className="text-sm font-bold text-white mb-1">{title}</h3>
-      <p className="text-xs text-slate-400 max-w-sm mb-4">{description}</p>
+      <h3 className="mb-1 text-sm font-semibold text-[var(--bento-ink)]">{title}</h3>
+      <p className="mb-4 max-w-sm text-xs text-[var(--bento-muted)]">{description}</p>
       {action && <div>{action}</div>}
     </div>
   );
 };
 
 export default EmptyState;
-

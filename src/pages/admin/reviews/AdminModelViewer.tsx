@@ -227,7 +227,7 @@ export const AdminModelViewer: React.FC<AdminModelViewerProps> = ({
   const isLoading = externalLoading || internalLoading;
 
   return (
-    <div className={`relative w-full h-full min-h-[420px] rounded-xl overflow-hidden bg-[#0a0f1d] border border-slate-800 ${className}`}>
+    <div className={`bento-keep-dark relative w-full h-full min-h-[420px] rounded-2xl overflow-hidden bg-[#14171D] border border-slate-800 ${className}`}>
       {/* 3D Canvas mount point */}
       <div ref={containerRef} className="w-full h-full" />
 

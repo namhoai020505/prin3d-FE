@@ -1,7 +1,9 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { RefreshCw } from 'lucide-react';
 import { usePagedQuery } from '../../../hooks/usePagedQuery';
 import { adminReviewService, type GenerationTaskItem } from '../../../services/admin/adminReviewService';
+import { BentoReveal } from '../../../components/bento/BentoPrimitives';
 import { ReviewWorkspace } from './ReviewWorkspace';
 import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
@@ -10,12 +12,13 @@ import { formatDateTime } from '../orders/orderStatus';
 export const ReviewsPage: React.FC = () => {
   const { generationId: routeGenId } = useParams<{ generationId?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const portalBasePath = location.pathname.startsWith('/manager') ? '/manager' : '/admin';
 
   const [statusFilter, setStatusFilter] = useState('ALL');
-  const [selectedTask, setSelectedTask] = useState<GenerationTaskItem | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [fetchedTask, setFetchedTask] = useState<GenerationTaskItem | null>(null);
+  const [failedFetchId, setFailedFetchId] = useState<string | null>(null);
 
-  // Load paginated list of tasks
   const {
     data: rawTasks,
     loading: listLoading,
@@ -31,56 +34,62 @@ export const ReviewsPage: React.FC = () => {
     pageSize: 20,
   });
 
-  // Client-side status filter
   const filteredTasks = useMemo(() => {
     if (statusFilter === 'ALL') return rawTasks;
     return rawTasks.filter((t) => t.status?.toLowerCase() === statusFilter.toLowerCase());
   }, [rawTasks, statusFilter]);
 
-  // Handle URL deep-link or selection change
-  useEffect(() => {
-    if (routeGenId) {
-      // Find in existing list first
-      const found = rawTasks.find((t) => t.id.toLowerCase() === routeGenId.toLowerCase());
-      if (found) {
-        setSelectedTask(found);
-      } else {
-        // Fetch individually
-        const abortController = new AbortController();
-        setDetailLoading(true);
-        adminReviewService
-          .getGenerationById(routeGenId, abortController.signal)
-          .then((data) => {
-            setSelectedTask(data);
-          })
-          .catch((err) => {
-            if (err.name === 'CanceledError' || err.name === 'AbortError') return;
-            console.error('Failed to fetch generation by id:', err);
-          })
-          .finally(() => {
-            setDetailLoading(false);
-          });
+  const matchedInList = useMemo(
+    () => (routeGenId ? rawTasks.find((t) => t.id.toLowerCase() === routeGenId.toLowerCase()) ?? null : null),
+    [routeGenId, rawTasks]
+  );
 
-        return () => {
-          abortController.abort();
-        };
-      }
-    } else if (rawTasks.length > 0 && !selectedTask) {
-      // Auto-select first item if no item selected yet
-      setSelectedTask(rawTasks[0]);
-    }
-  }, [routeGenId, rawTasks]);
+  const fetchedMatchesRoute = Boolean(
+    routeGenId && fetchedTask && fetchedTask.id.toLowerCase() === routeGenId.toLowerCase()
+  );
+
+  const selectedTask = routeGenId
+    ? fetchedMatchesRoute
+      ? fetchedTask
+      : matchedInList
+    : (fetchedTask ?? rawTasks[0] ?? null);
+
+  const detailLoading = Boolean(
+    routeGenId && !matchedInList && !fetchedMatchesRoute && failedFetchId !== routeGenId
+  );
+
+  useEffect(() => {
+    if (!routeGenId || matchedInList || fetchedMatchesRoute) return;
+
+    const abortController = new AbortController();
+    adminReviewService
+      .getGenerationById(routeGenId, abortController.signal)
+      .then((data) => {
+        setFetchedTask(data);
+        setFailedFetchId(null);
+      })
+      .catch((err) => {
+        if (err.name === 'CanceledError' || err.name === 'AbortError') return;
+        console.error('Failed to fetch generation by id:', err);
+        setFailedFetchId(routeGenId);
+      });
+
+    return () => {
+      abortController.abort();
+    };
+  }, [routeGenId, matchedInList, fetchedMatchesRoute]);
 
   const handleSelectTask = (task: GenerationTaskItem) => {
-    setSelectedTask(task);
-    navigate(`/admin/reviews/${task.id}`);
+    setFetchedTask(task);
+    setFailedFetchId(null);
+    navigate(`${portalBasePath}/reviews/${task.id}`);
   };
 
   const handleReviewSuccess = () => {
     refetch();
     if (selectedTask) {
       adminReviewService.getGenerationById(selectedTask.id).then((fresh) => {
-        setSelectedTask(fresh);
+        setFetchedTask(fresh);
       });
     }
   };
@@ -112,137 +121,146 @@ export const ReviewsPage: React.FC = () => {
   };
 
   return (
-    <div className="space-y-6">
-      {/* Title */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <span>🔍</span> Thẩm định Mẫu in 3D
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Kiểm tra lưới Mesh 3D, độ kín nước (Watertight) và phê duyệt kỹ thuật trước khi khách chốt đơn
-          </p>
-        </div>
-
-        <button
-          onClick={() => refetch()}
-          className="px-3.5 py-2 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm self-start md:self-auto cursor-pointer"
-        >
-          <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-          </svg>
-          Làm mới
-        </button>
-      </div>
-
-      {/* Master–Detail Layout */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Column: Master Task List (5 columns on large screen) */}
-        <div className="lg:col-span-5 space-y-4">
-          {/* Status Filter Tabs */}
-          <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-3 flex items-center justify-between gap-2 shadow-sm">
-            <div className="flex items-center gap-1.5 overflow-x-auto text-xs">
-              {[
-                { key: 'ALL', label: 'Tất cả' },
-                { key: 'Succeeded', label: 'Hoàn tất' },
-                { key: 'Processing', label: 'Đang tạo' },
-                { key: 'NeedsAttention', label: 'Cần chú ý' },
-                { key: 'Failed', label: 'Lỗi' },
-              ].map((tab) => (
+    <div className="space-y-5">
+      {/* Haven Estates Filter Pill Bar */}
+      <BentoReveal index={0}>
+        <div className="bento-card flex flex-wrap items-center justify-between gap-3 p-4">
+          <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-[var(--bento-inset)] p-1 text-xs">
+            {[
+              { key: 'ALL', label: 'Tất cả' },
+              { key: 'Succeeded', label: 'Hoàn tất' },
+              { key: 'Processing', label: 'Đang tạo' },
+              { key: 'NeedsAttention', label: 'Cần chú ý' },
+              { key: 'Failed', label: 'Lỗi' },
+            ].map((tab) => {
+              const active = statusFilter === tab.key;
+              return (
                 <button
                   key={tab.key}
+                  type="button"
                   onClick={() => setStatusFilter(tab.key)}
-                  className={`px-3 py-1.5 rounded-lg font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    statusFilter === tab.key
-                      ? 'bg-cyan-500/10 text-cyan-400 border border-cyan-500/30'
-                      : 'text-slate-400 hover:text-slate-200'
+                  className={`rounded-full px-3.5 py-1.5 font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-[var(--bento-surface)] text-[var(--bento-ink)] font-semibold shadow-xs'
+                      : 'text-[var(--bento-muted)] hover:text-[var(--bento-ink)]'
                   }`}
                 >
                   {tab.label}
                 </button>
-              ))}
-            </div>
-            <span className="text-[11px] font-mono text-slate-400">
-              {filteredTasks.length} mẫu
-            </span>
+              );
+            })}
           </div>
 
-          {/* List Cards */}
-          <div className="space-y-2.5">
-            {listLoading && (
-              <div className="space-y-3">
-                {[1, 2, 3, 4, 5].map((i) => (
-                  <div key={i} className="h-20 bg-slate-900/60 rounded-xl border border-slate-800 animate-pulse" />
-                ))}
-              </div>
-            )}
+          <div className="flex items-center gap-3">
+            <span className="font-mono text-xs text-[var(--bento-muted)] tabular-nums">
+              <strong className="text-[var(--bento-ink)]">{filteredTasks.length}</strong> mẫu 3D
+            </span>
+            <button
+              type="button"
+              onClick={() => refetch()}
+              className="bento-solid-btn inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--bento-active-bg)] px-4 text-xs font-semibold text-[var(--bento-active-fg)] hover:opacity-90 transition-opacity cursor-pointer"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${listLoading ? 'animate-spin' : ''}`} />
+              <span>Làm mới</span>
+            </button>
+          </div>
+        </div>
+      </BentoReveal>
 
-            {error && !listLoading && (
-              <div className="rounded-xl border border-rose-500/30 bg-rose-500/10 p-5 text-center text-rose-300 text-xs">
-                {error}
-              </div>
-            )}
+      {/* Master–Detail Bento Layout */}
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12">
+        {/* Left Column: Master Task Queue */}
+        <BentoReveal index={1} className="space-y-3 lg:col-span-5">
+          {listLoading && (
+            <div className="space-y-3">
+              {[1, 2, 3, 4, 5].map((i) => (
+                <div key={i} className="bento-card h-24 animate-pulse" />
+              ))}
+            </div>
+          )}
 
-            {!listLoading && !error && filteredTasks.length === 0 && (
-              <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-8 text-center text-slate-400 text-xs">
-                Không có tác vụ nào thuộc bộ lọc này.
-              </div>
-            )}
+          {error && !listLoading && (
+            <div className="bento-card border-[var(--bento-accent)]/30 bg-[var(--bento-rose-soft)] p-5 text-center text-xs text-[var(--bento-accent)]">
+              {error}
+            </div>
+          )}
 
-            {!listLoading &&
-              filteredTasks.map((task) => {
-                const isSelected = selectedTask?.id.toLowerCase() === task.id.toLowerCase();
-                return (
-                  <div
-                    key={task.id}
-                    onClick={() => handleSelectTask(task)}
-                    className={`p-3.5 rounded-xl border cursor-pointer transition-all duration-200 ${
-                      isSelected
-                        ? 'bg-slate-800/80 border-cyan-500/60 shadow-lg shadow-cyan-950/30 ring-1 ring-cyan-500/40'
-                        : 'bg-[#0d131f] border-slate-800 hover:border-slate-700 hover:bg-slate-900/60'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2">
-                          <h4 className="text-xs font-bold text-white truncate">
-                            {task.modelName || 'Mô hình không tên'}
-                          </h4>
-                          {getReviewStatusBadge(task)}
-                        </div>
-                        <p className="text-[11px] font-mono text-slate-400 mt-1 truncate">
-                          ID: {task.id}
-                        </p>
+          {!listLoading && !error && filteredTasks.length === 0 && (
+            <div className="bento-card p-8 text-center text-xs text-[var(--bento-muted)]">
+              Không có tác vụ nào thuộc bộ lọc này.
+            </div>
+          )}
+
+          {!listLoading &&
+            filteredTasks.map((task) => {
+              const isSelected = selectedTask?.id.toLowerCase() === task.id.toLowerCase();
+              return (
+                <div
+                  key={task.id}
+                  onClick={() => handleSelectTask(task)}
+                  className={`bento-card bento-card-interactive p-4 cursor-pointer transition-all ${
+                    isSelected
+                      ? 'ring-2 ring-[var(--bento-ink)]'
+                      : ''
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <h4 className="truncate text-[13px] font-bold text-[var(--bento-ink)]">
+                          {task.modelName || 'Mô hình không tên'}
+                        </h4>
+                        {getReviewStatusBadge(task)}
                       </div>
-                      <div className="text-right flex-shrink-0">
-                        {getTaskStatusBadge(task.status)}
-                        <span className="block text-[10px] text-slate-400 mt-1">
-                          {formatDateTime(task.createdAtUtc)}
-                        </span>
-                      </div>
+                      <p className="mt-1 truncate font-mono text-[11px] text-[var(--bento-muted)]">
+                        ID: {task.id}
+                      </p>
                     </div>
-
-                    <div className="mt-2 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px] text-slate-400">
-                      <span>Cao: <strong className="text-slate-300">{task.requestedHeightMm} mm</strong></span>
-                      <span>
-                        Lưới:{' '}
-                        <strong className={task.isWatertight ? 'text-emerald-400' : 'text-rose-400'}>
-                          {task.isWatertight ? 'Kín nước' : 'Hở lưới'}
-                        </strong>
-                      </span>
-                      <span>
-                        In:{' '}
-                        <strong className={task.printability?.status === 'healthy' ? 'text-emerald-400' : 'text-slate-300'}>
-                          {task.printability?.status || 'Chưa đo'}
-                        </strong>
+                    <div className="shrink-0 text-right">
+                      {getTaskStatusBadge(task.status)}
+                      <span className="mt-1 block text-[10.5px] text-[var(--bento-muted)] tabular-nums">
+                        {formatDateTime(task.createdAtUtc)}
                       </span>
                     </div>
                   </div>
-                );
-              })}
-          </div>
 
-          {/* Left Column Pagination */}
+                  <div className="mt-3 flex items-center justify-between border-t border-[var(--bento-border)] pt-2.5 text-[11px] text-[var(--bento-muted)]">
+                    <span>
+                      Cao:{' '}
+                      <strong className="font-mono text-[var(--bento-ink)]">
+                        {task.requestedHeightMm} mm
+                      </strong>
+                    </span>
+                    <span>
+                      Lưới:{' '}
+                      <strong
+                        style={{
+                          color: task.isWatertight
+                            ? 'var(--bento-pine)'
+                            : 'var(--bento-accent)',
+                        }}
+                      >
+                        {task.isWatertight ? 'Kín nước' : 'Hở lưới'}
+                      </strong>
+                    </span>
+                    <span>
+                      In:{' '}
+                      <strong
+                        style={{
+                          color:
+                            task.printability?.status === 'healthy'
+                              ? 'var(--bento-pine)'
+                              : 'var(--bento-ink-secondary)',
+                        }}
+                      >
+                        {task.printability?.status || 'Chưa đo'}
+                      </strong>
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+
           <Pagination
             page={page}
             hasNextPage={hasNextPage}
@@ -253,20 +271,19 @@ export const ReviewsPage: React.FC = () => {
             totalItemsOnPage={filteredTasks.length}
             disabled={listLoading}
           />
-        </div>
+        </BentoReveal>
 
-        {/* Right Column: Detail Workspace (7 columns on large screen) */}
-        <div className="lg:col-span-7">
+        {/* Right Column: Detail 3D Inspection & Approval Workspace */}
+        <BentoReveal index={2} className="lg:col-span-7">
           <ReviewWorkspace
             task={selectedTask}
             loading={detailLoading}
             onSuccess={handleReviewSuccess}
           />
-        </div>
+        </BentoReveal>
       </div>
     </div>
   );
 };
 
 export default ReviewsPage;
-

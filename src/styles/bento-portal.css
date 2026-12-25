@@ -1,0 +1,441 @@
+/* ============================================================================
+   THE BOYS ATELIER BENTO — ADMIN, MANAGER & STAFF PORTAL DESIGN SYSTEM
+   Inspired by Haven Estates Warm-Stone Bento UI, harmonized with #F6F3EE & #B83B2A
+   ============================================================================ */
+
+.bento-portal {
+  --bento-canvas: #eaeae5;
+  --bento-surface: #ffffff;
+  --bento-surface-soft: #f6f5f1;
+  --bento-surface-hover: #f2f1ec;
+  --bento-inset: #efeee9;
+  --bento-border: rgba(24, 22, 21, 0.06);
+  --bento-border-strong: rgba(24, 22, 21, 0.12);
+  --bento-ink: #181615;
+  --bento-ink-secondary: #4c4945;
+  --bento-muted: #7d7973;
+  --bento-active-bg: #181615;
+  --bento-active-fg: #ffffff;
+  --bento-accent: #b83b2a;
+  --bento-accent-hover: #9e2f20;
+  --bento-accent-soft: rgba(184, 59, 42, 0.10);
+  --bento-pine: #2f5d46;
+  --bento-sage: #7fb289;
+  --bento-sage-soft: #e6f2e8;
+  --bento-lavender: #9f9dca;
+  --bento-lavender-soft: #eeedf8;
+  --bento-sand: #dcc8a4;
+  --bento-sand-soft: #f6f0e2;
+  --bento-slate: #aec1ce;
+  --bento-slate-soft: #eaf0f4;
+  --bento-rose: #d95d4c;
+  --bento-rose-soft: #fbeae7;
+  --bento-shadow: 0 8px 28px rgba(24, 22, 20, 0.045), 0 1px 2px rgba(24, 22, 20, 0.03);
+  --bento-shadow-hover: 0 14px 36px rgba(24, 22, 20, 0.075), 0 2px 4px rgba(24, 22, 20, 0.04);
+  --bento-pill-shadow: 0 10px 30px rgba(24, 22, 20, 0.065), 0 1px 2px rgba(24, 22, 20, 0.04);
+
+  background-color: var(--bento-canvas);
+  color: var(--bento-ink);
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+.bento-portal[data-bento-theme='dark'] {
+  --bento-canvas: #121417;
+  --bento-surface: #1b1e23;
+  --bento-surface-soft: #22262c;
+  --bento-surface-hover: #272c33;
+  --bento-inset: #15181c;
+  --bento-border: rgba(255, 255, 255, 0.075);
+  --bento-border-strong: rgba(255, 255, 255, 0.14);
+  --bento-ink: #f4f3ef;
+  --bento-ink-secondary: #c5c2bc;
+  --bento-muted: #8c8984;
+  --bento-active-bg: #f4f3ef;
+  --bento-active-fg: #141518;
+  --bento-accent: #e05a47;
+  --bento-accent-hover: #ee6c59;
+  --bento-accent-soft: rgba(224, 90, 71, 0.16);
+  --bento-pine: #59a87f;
+  --bento-sage: #7fb289;
+  --bento-sage-soft: rgba(127, 178, 137, 0.15);
+  --bento-lavender: #aba9dc;
+  --bento-lavender-soft: rgba(171, 169, 220, 0.16);
+  --bento-sand: #dfc79d;
+  --bento-sand-soft: rgba(223, 199, 157, 0.14);
+  --bento-slate: #9eb7c7;
+  --bento-slate-soft: rgba(158, 183, 199, 0.14);
+  --bento-rose: #f07665;
+  --bento-rose-soft: rgba(240, 118, 101, 0.16);
+  --bento-shadow: 0 10px 30px rgba(0, 0, 0, 0.32), 0 1px 2px rgba(0, 0, 0, 0.25);
+  --bento-shadow-hover: 0 16px 40px rgba(0, 0, 0, 0.42);
+  --bento-pill-shadow: 0 12px 32px rgba(0, 0, 0, 0.40);
+}
+
+@keyframes bentoPageIn {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    filter: blur(0);
+  }
+}
+
+/* Bento Card Surface */
+.bento-card {
+  background-color: var(--bento-surface);
+  border: 1px solid var(--bento-border);
+  border-radius: 24px;
+  box-shadow: var(--bento-shadow);
+  transition: box-shadow 0.25s ease, border-color 0.2s ease, background-color 0.25s ease;
+}
+
+.bento-card-interactive:hover {
+  box-shadow: var(--bento-shadow-hover);
+  border-color: var(--bento-border-strong);
+}
+
+/* Floating Pill Rail */
+.bento-pill-rail {
+  background-color: var(--bento-surface);
+  border: 1px solid var(--bento-border);
+  box-shadow: var(--bento-pill-shadow);
+}
+
+/* Signature Diagonal Hatch Bar Pattern (Haven Estates Highlight Bar) */
+.bento-hatch-bar {
+  background-color: var(--bento-pine);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.14),
+    rgba(255, 255, 255, 0.14) 3px,
+    transparent 3px,
+    transparent 8px
+  );
+}
+
+.bento-hatch-vermilion {
+  background-color: var(--bento-accent);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(255, 255, 255, 0.16),
+    rgba(255, 255, 255, 0.16) 3px,
+    transparent 3px,
+    transparent 8px
+  );
+}
+
+/* Custom subtle warm scrollbar inside bento portal */
+.bento-portal * {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(125, 121, 115, 0.28) transparent;
+}
+
+.bento-portal ::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.bento-portal ::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.bento-portal ::-webkit-scrollbar-thumb {
+  background: rgba(125, 121, 115, 0.28);
+  border-radius: 9999px;
+  border: none;
+}
+
+.bento-portal ::-webkit-scrollbar-thumb:hover {
+  background: rgba(125, 121, 115, 0.45);
+}
+
+/* ============================================================================
+   HARMONIZED LIGHT WARM-STONE SURFACE ADAPTER FOR LEGACY ADMIN MODULES
+   Cleanly upgrades Fulfillment Kanban, Finance, Warranty, SystemAdmin,
+   OrderDetailDrawer, ReviewWorkspace/Form, and Dialogs while keeping 3D viewers dark.
+   ============================================================================ */
+.bento-portal[data-bento-theme='light'] .bento-module-scope {
+  color: var(--bento-ink);
+}
+
+/* Panel & Card surfaces inside legacy admin modules */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .bg-slate-900\/60,
+  .bg-slate-900\/70,
+  .bg-slate-900\/80,
+  .bg-slate-900\/90,
+  .bg-slate-900\/95,
+  .bg-slate-900,
+  .bg-slate-950,
+  .bg-slate-950\/80,
+  .bg-slate-950\/90,
+  .bg-slate-950\/95,
+  .bg-\[\#0d131f\],
+  .bg-\[\#0B0F17\],
+  .bg-\[\#0B0F17\]\/90,
+  .bg-\[\#0b0f19\],
+  .bg-\[\#0B0F19\],
+  .bg-\[\#090D14\],
+  .bg-\[\#0a0f18\],
+  .bg-\[\#0a0f18\]\/80,
+  .bg-\[\#0a101d\],
+  .bg-\[\#0c121e\],
+  .bg-\[\#0f172a\],
+  .bg-\[\#101826\],
+  .bg-\[\#111827\]
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-surface) !important;
+  box-shadow: var(--bento-shadow);
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .hover\:bg-slate-900\/90:hover,
+  .hover\:bg-slate-900:hover
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-surface) !important;
+  box-shadow: var(--bento-shadow-hover) !important;
+}
+
+/* Kanban Columns & Soft Grouped Containers */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .bg-\[\#0B1120\]\/80,
+  .bg-\[\#0B1120\]\/90,
+  .bg-slate-900\/40,
+  .bg-slate-900\/50
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-surface-soft) !important;
+  box-shadow: var(--bento-shadow);
+}
+
+/* Segmented Toggle Trays & Recessed Inner Tiles */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .bg-slate-950\/70,
+  .bg-slate-950\/60,
+  .bg-slate-950\/50,
+  .bg-slate-800,
+  .bg-slate-800\/80,
+  .bg-slate-800\/60,
+  .bg-slate-800\/50,
+  .bg-slate-800\/40,
+  .bg-black\/20,
+  .bg-black\/30,
+  .bg-black\/40,
+  .bg-white\/5,
+  .bg-white\/\[0\.02\],
+  .bg-white\/\[0\.03\],
+  .bg-white\/\[0\.04\]
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-inset) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope .bg-white\/15:not(.bento-keep-dark) {
+  background-color: var(--bento-surface) !important;
+  box-shadow: 0 2px 8px rgba(24, 22, 20, 0.08);
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .hover\:bg-slate-700:hover,
+  .hover\:bg-slate-800:hover,
+  .hover\:bg-white\/10:hover,
+  .hover\:bg-white\/5:hover,
+  .hover\:bg-white\/\[0\.04\]:hover
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-inset) !important;
+}
+
+/* Soft Warm Hairline Borders */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .border-slate-800,
+  .border-slate-800\/60,
+  .border-slate-700,
+  .border-slate-700\/60,
+  .border-white\/10,
+  .border-white\/5,
+  .border-white\/15,
+  .border-white\/20
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  border-color: var(--bento-border-strong) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .divide-white\/5,
+  .divide-white\/10,
+  .divide-slate-800
+):not(.bento-keep-dark) > :not([hidden]) ~ :not([hidden]) {
+  border-color: var(--bento-border) !important;
+}
+
+/* Crisp Ink Typography over light Bento surfaces */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .text-white,
+  .text-slate-100,
+  .text-slate-200
+):not(.bento-keep-dark):not(.bento-keep-dark *):not(.bento-solid-btn):not(.bento-solid-btn *) {
+  color: var(--bento-ink) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .text-slate-300,
+  .text-white\/80,
+  .text-white\/70
+):not(.bento-keep-dark):not(.bento-keep-dark *):not(.bento-solid-btn):not(.bento-solid-btn *) {
+  color: var(--bento-ink-secondary) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .text-slate-400,
+  .text-slate-500,
+  .text-white\/60,
+  .text-white\/50,
+  .text-white\/40,
+  .text-white\/30,
+  .text-white\/20
+):not(.bento-keep-dark):not(.bento-keep-dark *):not(.bento-solid-btn):not(.bento-solid-btn *) {
+  color: var(--bento-muted) !important;
+}
+
+/* Replace harsh neon cyan tints with Atelier Vermilion & Pine accents in Light Bento */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .text-cyan-200,
+  .text-cyan-300,
+  .text-cyan-300\/80,
+  .text-cyan-400,
+  .text-cyan-400\/80,
+  .hover\:text-cyan-300:hover
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  color: var(--bento-accent) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope .bg-cyan-400:not(.bento-keep-dark) {
+  background-color: var(--bento-accent) !important;
+}
+
+/* Transform legacy glowing cyberpunk .btn-pooled-cyan into refined Haven Estates Jet-Charcoal pills */
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan,
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan:hover {
+  background: var(--bento-active-bg) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid var(--bento-active-bg) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 12px rgba(24, 22, 21, 0.14) !important;
+  text-shadow: none !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan:hover {
+  background: var(--bento-accent) !important;
+  border-color: var(--bento-accent) !important;
+  box-shadow: 0 6px 16px rgba(184, 59, 42, 0.24) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan *,
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan:hover * {
+  color: #ffffff !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan::before,
+.bento-portal[data-bento-theme='light'] .bento-module-scope .btn-pooled-cyan::after {
+  display: none !important;
+}
+
+.bento-portal[data-bento-theme='dark'] .bento-module-scope .btn-pooled-cyan {
+  background: var(--bento-accent) !important;
+  background-image: none !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  border-radius: 9999px !important;
+  box-shadow: 0 4px 14px rgba(224, 90, 71, 0.25) !important;
+}
+
+.bento-portal[data-bento-theme='dark'] .bento-module-scope .btn-pooled-cyan::before,
+.bento-portal[data-bento-theme='dark'] .bento-module-scope .btn-pooled-cyan::after {
+  display: none !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .bg-cyan-950\/40,
+  .bg-cyan-950\/30,
+  .bg-cyan-950\/20,
+  .bg-cyan-500\/10,
+  .bg-cyan-500\/15,
+  .bg-cyan-500\/20
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  background-color: var(--bento-accent-soft) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  .border-cyan-500\/20,
+  .border-cyan-500\/30,
+  .border-cyan-500\/40,
+  .border-cyan-500\/50,
+  .border-cyan-500\/60,
+  .border-cyan-400\/40
+):not(.bento-keep-dark):not(.bento-keep-dark *) {
+  border-color: rgba(184, 59, 42, 0.28) !important;
+}
+
+/* High-contrast semantic hues on light cards */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(.text-emerald-300, .text-emerald-400) {
+  color: #216343 !important;
+}
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(.text-amber-300, .text-amber-400) {
+  color: #9a5b13 !important;
+}
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(.text-rose-300, .text-rose-400) {
+  color: #b92b27 !important;
+}
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(.text-purple-300, .text-purple-400) {
+  color: #5b499c !important;
+}
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(.text-blue-300, .text-blue-400) {
+  color: #29598a !important;
+}
+
+/* Preserve white text on solid primary colored action buttons */
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  button.bg-cyan-500,
+  button.bg-cyan-600,
+  button.bg-emerald-600,
+  button.bg-emerald-500,
+  button.bg-rose-600,
+  button.bg-red-600,
+  button.bg-blue-600,
+  button.bg-amber-600,
+  button.bg-purple-600,
+  button.bg-indigo-600,
+  .bg-gradient-to-r.from-cyan-500
+),
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(
+  button.bg-cyan-500,
+  button.bg-cyan-600,
+  button.bg-emerald-600,
+  button.bg-emerald-500,
+  button.bg-rose-600,
+  button.bg-red-600,
+  button.bg-blue-600,
+  button.bg-amber-600,
+  button.bg-purple-600,
+  button.bg-indigo-600
+) * {
+  color: #ffffff !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(button.bg-cyan-500, button.bg-cyan-600) {
+  background-color: var(--bento-active-bg) !important;
+  border-color: var(--bento-active-bg) !important;
+  box-shadow: 0 3px 10px rgba(24, 22, 21, 0.14) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(input, select, textarea):not(.bento-keep-dark) {
+  background-color: var(--bento-surface-soft) !important;
+  color: var(--bento-ink) !important;
+  border-color: var(--bento-border-strong) !important;
+}
+
+.bento-portal[data-bento-theme='light'] .bento-module-scope :is(input, textarea)::placeholder {
+  color: var(--bento-muted) !important;
+}
