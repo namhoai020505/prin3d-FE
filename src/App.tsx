@@ -51,16 +51,19 @@ const PageLoader = () => (
   </div>
 );
 
-const customerRoles = ['customer', 'cus', 'staff', 'admin'];
-const adminRoles = ['admin', 'staff'];
-const staffRoles = ['staff', 'admin'];
+const customerRoles = ['customer', 'cus', 'staff', 'manager', 'admin'];
+const adminRoles = ['admin'];
+const managerRoles = ['manager'];
+const staffRoles = ['staff'];
 
 const RootLayout = () => {
   useIdleTimeout(10);
   useSessionHeartbeat();
   return (
     <>
-      <Outlet />
+      <Suspense fallback={<PageLoader />}>
+        <Outlet />
+      </Suspense>
       <ConfirmDialogHost />
       <LoginModal />
       <AiConsentModal />
@@ -81,7 +84,7 @@ const router = createBrowserRouter([
           { path: '/ticket-prices', element: <TicketPrices /> },
           { path: '/pricing', element: <Navigate to="/ticket-prices" replace /> },
           {
-            element: <RequireAuth allowedRoles={customerRoles} />,
+            element: <RequireAuth key="require-customer" allowedRoles={customerRoles} />,
             children: [
               { path: '/my-bookings', element: <MyBookings /> },
               { path: '/orders', element: <MyBookings /> },
@@ -95,7 +98,7 @@ const router = createBrowserRouter([
         ],
       },
       {
-        element: <RequireAuth allowedRoles={adminRoles} verifyAdmin />,
+        element: <RequireAuth key="require-admin" allowedRoles={adminRoles} verifyAdmin />,
         children: [
           {
             path: '/admin',
@@ -114,7 +117,7 @@ const router = createBrowserRouter([
               {
                 path: 'system',
                 element: (
-                  <RequireAuth allowedRoles={['admin']} verifyAdmin>
+                  <RequireAuth key="require-admin-system" allowedRoles={['admin']} verifyAdmin>
                     <SystemAdminPage />
                   </RequireAuth>
                 ),
@@ -125,7 +128,29 @@ const router = createBrowserRouter([
         ],
       },
       {
-        element: <RequireAuth allowedRoles={staffRoles} verifyAdmin />,
+        element: <RequireAuth key="require-manager" allowedRoles={managerRoles} verifyAdmin />,
+        children: [
+          {
+            path: '/manager',
+            element: <AdminLayout portalMode="manager" />,
+            children: [
+              { index: true, element: <Navigate to="dashboard" replace /> },
+              { path: 'dashboard', element: <DashboardPage /> },
+              { path: 'orders', element: <OrdersPage /> },
+              { path: 'orders/:id', element: <OrdersPage /> },
+              { path: 'reviews', element: <ReviewsPage /> },
+              { path: 'reviews/:generationId', element: <ReviewsPage /> },
+              { path: 'fulfillment', element: <AdminFulfillmentPage /> },
+              { path: 'fulfillment/:orderId', element: <AdminFulfillmentPage /> },
+              { path: 'finance', element: <FinancePage /> },
+              { path: 'warranty', element: <WarrantyPage /> },
+              { path: '*', element: <Navigate to="dashboard" replace /> },
+            ],
+          },
+        ],
+      },
+      {
+        element: <RequireAuth key="require-staff" allowedRoles={staffRoles} verifyAdmin />,
         children: [
           {
             path: '/staff',
@@ -147,18 +172,13 @@ const router = createBrowserRouter([
       { path: '/cinemas/*', element: <Navigate to="/" replace /> },
       { path: '/cinema-schedule', element: <Navigate to="/" replace /> },
       { path: '/booking/*', element: <Navigate to="/" replace /> },
-      { path: '/manager/*', element: <Navigate to="/admin/orders" replace /> },
       { path: '*', element: <Navigate to="/" replace /> },
     ],
   },
 ]);
 
 function App() {
-  return (
-    <Suspense fallback={<PageLoader />}>
-      <RouterProvider router={router} />
-    </Suspense>
-  );
+  return <RouterProvider router={router} />;
 }
 
 export default App;

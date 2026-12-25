@@ -1,8 +1,9 @@
 import { useEffect, useState } from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import {
   clearAuthSession,
   getAccessToken,
+  getPostLoginRedirect,
   getRefreshToken,
   getRoleFromAccessToken,
   isAccessTokenExpired,
@@ -35,6 +36,7 @@ const RequireAuth = ({
   verifyAdmin = false,
   children,
 }: RequireAuthProps) => {
+  const location = useLocation();
   const [authState, setAuthState] = useState<AuthCheckState>('checking');
 
   useEffect(() => {
@@ -132,7 +134,10 @@ const RequireAuth = ({
   }
 
   if (authState === 'forbidden') {
-    return <Navigate to="/" replace />;
+    const ownPortal = getPostLoginRedirect(getRoleFromAccessToken());
+    const fallbackTarget =
+      ownPortal !== '/' && location.pathname.startsWith(ownPortal) ? '/' : ownPortal;
+    return <Navigate to={fallbackTarget} replace />;
   }
 
   return children ? <>{children}</> : <Outlet />;
