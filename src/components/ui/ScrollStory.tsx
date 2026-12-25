@@ -1,94 +1,96 @@
 import React from 'react';
-import { Upload, Sliders, Truck, ArrowRight, Sparkles } from 'lucide-react';
+import { Upload, Sliders, Truck, ArrowRight } from 'lucide-react';
 import { useVTNavigate as useNavigate } from '../../hooks/useVTNavigate';
+
+const WORKFLOW_STEPS = [
+  {
+    num: '01',
+    title: 'Tải ảnh hoặc bản vẽ 2D',
+    desc: 'Chọn ảnh chụp nhân vật, sản phẩm hoặc bản phác thảo tay để hệ thống dựng lưới đa giác 3D kín nước.',
+    meta: 'PNG, JPG, WEBP',
+    icon: Upload,
+  },
+  {
+    num: '02',
+    title: 'Kiểm tra và chốt cấu hình 3D',
+    desc: 'Xoay 360° trong Studio, chỉnh chiều cao in từ 100–120 mm, kiểm tra thể tích và độ kín khối trước khi đặt xưởng.',
+    meta: 'STL · GLB · Watertight',
+    icon: Sliders,
+  },
+  {
+    num: '03',
+    title: 'Gia công in và giao tận tay',
+    desc: 'Chọn nhựa PLA, ABS/PETG hoặc Resin SLA 8K, thanh toán qua PayOS VietQR và theo dõi tiến độ từng công đoạn.',
+    meta: 'SLA 0.05 mm · 2–3 ngày',
+    icon: Truck,
+  },
+] as const;
 
 export const ScrollStory: React.FC = () => {
   const navigate = useNavigate();
 
-  const steps = [
-    {
-      num: '1',
-      title: 'Tải ảnh / Nhập chữ',
-      desc: 'Tải lên ảnh 2D, bản vẽ hoặc nhập mô tả văn bản để AI phân tích và tái tạo cấu trúc khối 3D.',
-      icon: Upload,
-    },
-    {
-      num: '2',
-      title: 'Tùy chỉnh 3D',
-      desc: 'Xem trước 360°, điều chỉnh kích thước chiều cao, thể tích và kiểm định độ kín khối chuẩn in.',
-      icon: Sliders,
-    },
-    {
-      num: '3',
-      title: 'Đặt in & Giao tận nơi',
-      desc: 'Lựa chọn chất liệu PLA, ABS hoặc Resin SLA, thanh toán nhanh qua PayOS VietQR và nhận hàng tận nơi.',
-      icon: Truck,
-    },
-  ];
-
   return (
-    <section className="w-full max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-      <div className="text-center max-w-2xl mx-auto mb-10">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#FDF2F0] border border-[#B83B2A]/20 text-[#B83B2A] text-xs font-semibold mb-2.5">
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>Quy Trình Tinh Gọn</span>
-        </div>
-        <h2 className="text-2xl sm:text-3xl font-extrabold text-[#231F1E] tracking-tight">
-          Từ Ý Tưởng Đến Mô Hình Thực Tế
-        </h2>
-        <p className="mt-2 text-xs sm:text-sm text-[#7A706C]">
-          3 bước đơn giản biến hình ảnh sáng tạo thành sản phẩm in 3D hoàn chỉnh
-        </p>
-      </div>
+    <section className="w-full bg-[#F6F3EE] border-b border-[#231F1E]/8">
+      <div className="max-w-[1440px] mx-auto px-6 sm:px-8 py-16 lg:py-24">
+        {/* Section Header — Left aligned, calm hierarchy, no sparkle pill */}
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+          <div className="max-w-xl space-y-2">
+            <p className="font-mono text-xs text-[#7B7266] tabular-nums">
+              Quy trình xưởng in 3D
+            </p>
+            <h2 className="text-[28px] sm:text-[34px] font-medium leading-[1.15] tracking-[-0.02em] text-[#231F1E]">
+              Từ bản phác thảo đến thành phẩm cầm tay
+            </h2>
+          </div>
 
-      {/* 3 Thẻ Ngang Tinh Gọn Trên 1 Hàng */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 items-stretch relative">
-        {steps.map((step, idx) => {
-          const Icon = step.icon;
-          return (
-            <div
-              key={step.num}
-              className="relative rounded-2xl bg-[#FFFFFF] border border-[#E2D9D0] p-6 shadow-sm flex flex-col justify-between hover:border-[#B83B2A]/40 transition-all group"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="w-10 h-10 rounded-xl bg-[#FDF2F0] border border-[#B83B2A]/20 flex items-center justify-center text-[#B83B2A] group-hover:scale-105 transition-transform">
-                    <Icon className="w-5 h-5" />
+          <button
+            type="button"
+            onClick={() => navigate('/create')}
+            className="self-start md:self-auto h-10 px-4 rounded-lg bg-[#FDFBF7] hover:bg-[#EFE9DF] border border-[#231F1E]/12 text-sm font-medium text-[#231F1E] inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.98] cursor-pointer"
+          >
+            <span>Mở Studio 3D</span>
+            <ArrowRight className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
+          </button>
+        </div>
+
+        {/* 3-Step Horizontal Cards — Equal padding, aligned columns, quiet chrome */}
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          {WORKFLOW_STEPS.map((step) => {
+            const Icon = step.icon;
+            return (
+              <div
+                key={step.num}
+                className="rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 p-6 flex flex-col justify-between gap-6"
+              >
+                <div className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="w-10 h-10 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A]">
+                      <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    </div>
+                    <span className="font-mono text-xs text-[#7B7266] tabular-nums">
+                      Bước {step.num}
+                    </span>
                   </div>
-                  <span className="text-2xl font-black text-[#E2D9D0] group-hover:text-[#B83B2A]/40 transition-colors font-mono">
-                    0{step.num}
+
+                  <div className="space-y-2">
+                    <h3 className="text-base font-medium text-[#231F1E]">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm text-[#5E554A] leading-relaxed">
+                      {step.desc}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="pt-4 border-t border-[#231F1E]/8">
+                  <span className="font-mono text-xs text-[#7B7266] tabular-nums">
+                    {step.meta}
                   </span>
                 </div>
-
-                <div>
-                  <h3 className="text-base font-bold text-[#231F1E]">
-                    {step.num}. {step.title}
-                  </h3>
-                  <p className="text-xs text-[#7A706C] mt-1.5 leading-relaxed">
-                    {step.desc}
-                  </p>
-                </div>
               </div>
-
-              {idx < steps.length - 1 && (
-                <div className="hidden md:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-6 h-6 rounded-full bg-[#FFFFFF] border border-[#E2D9D0] items-center justify-center text-[#7A706C] shadow-xs">
-                  <ArrowRight className="w-3 h-3" />
-                </div>
-              )}
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Nút Đỏ Chu Sa: Mở Studio 3D → */}
-      <div className="flex justify-center mt-8">
-        <button
-          type="button"
-          onClick={() => navigate('/create')}
-          className="px-6 py-3 rounded-xl bg-[#B83B2A] hover:bg-[#9E2F20] text-white font-bold text-sm flex items-center gap-2 shadow-sm transition-all hover:gap-3 cursor-pointer"
-        >
-          <span>Mở Studio 3D →</span>
-        </button>
+            );
+          })}
+        </div>
       </div>
     </section>
   );
