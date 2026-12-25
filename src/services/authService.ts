@@ -96,7 +96,7 @@ export const invalidateCurrentUserCache = () => {
 // 1. Đăng nhập
 export const login = async (input: LoginInput): Promise<AuthResponse> => {
   invalidateCurrentUserCache();
-  const raw = await api.post('/api/auth/login', input);
+  const raw = await api.post('/api/auth/login', input, { skipToast: true });
   const response = unwrap<AuthResponse>(raw);
   if (response?.accessToken) {
     setAuthSession({
@@ -110,7 +110,7 @@ export const login = async (input: LoginInput): Promise<AuthResponse> => {
 // 1.1. Đăng nhập bằng Google (hỗ trợ cả ID Token hoặc Access Token từ useGoogleLogin)
 export const googleLogin = async (idToken?: string, accessToken?: string): Promise<AuthResponse> => {
   invalidateCurrentUserCache();
-  const raw = await api.post('/api/auth/google-login', { idToken, accessToken });
+  const raw = await api.post('/api/auth/google-login', { idToken, accessToken }, { skipToast: true });
   const response = unwrap<AuthResponse>(raw);
   if (response?.accessToken) {
     setAuthSession({
@@ -126,7 +126,7 @@ export const register = async (
   input: RegisterInput,
 ): Promise<{ message: string; userId?: string; email?: string; accessToken?: string; refreshToken?: string }> => {
   invalidateCurrentUserCache();
-  const raw = await api.post('/api/auth/register', input);
+  const raw = await api.post('/api/auth/register', input, { skipToast: true });
   const response = unwrap<{ message: string; userId?: string; email?: string; accessToken?: string; refreshToken?: string }>(raw);
   if (response?.accessToken) {
     setAuthSession({
@@ -139,7 +139,7 @@ export const register = async (
 
 // 3. Xác thực Email bằng mã OTP 6 số (chỉ gửi token, tránh lỗi JsonUnmappedMemberHandling.Disallow)
 export const verifyEmail = async (payload: VerifyEmailPayload): Promise<{ message: string }> => {
-  const raw = await api.post('/api/auth/verify-email', { token: payload.token.trim() });
+  const raw = await api.post('/api/auth/verify-email', { token: payload.token.trim() }, { skipToast: true });
   return unwrap<{ message: string }>(raw);
 };
 
@@ -147,7 +147,7 @@ export const verifyEmail = async (payload: VerifyEmailPayload): Promise<{ messag
 export const resendVerificationOtp = async (
   payload: ResendVerificationPayload,
 ): Promise<{ message: string }> => {
-  const raw = await api.post('/api/auth/resend-verification', payload);
+  const raw = await api.post('/api/auth/resend-verification', payload, { skipToast: true });
   return unwrap<{ message: string }>(raw);
 };
 
@@ -189,7 +189,7 @@ export const revokeAllSessions = async (): Promise<{ message: string }> => {
 export const forgotPassword = async (
   payload: ForgotPasswordPayload,
 ): Promise<{ message: string }> => {
-  const raw = await api.post('/api/auth/forgot-password', payload);
+  const raw = await api.post('/api/auth/forgot-password', payload, { skipToast: true });
   return unwrap<{ message: string }>(raw);
 };
 
@@ -198,10 +198,14 @@ export const resetPassword = async (
   payload: ResetPasswordPayload,
 ): Promise<{ message: string }> => {
   invalidateCurrentUserCache();
-  const raw = await api.post('/api/auth/reset-password', {
-    token: payload.token.trim(),
-    newPassword: payload.newPassword,
-  });
+  const raw = await api.post(
+    '/api/auth/reset-password',
+    {
+      token: payload.token.trim(),
+      newPassword: payload.newPassword,
+    },
+    { skipToast: true },
+  );
   return unwrap<{ message: string }>(raw);
 };
 

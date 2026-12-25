@@ -2027,10 +2027,10 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
   --soft-text: #141923;
   --soft-text-muted: #768496;
   --soft-text-placeholder: #97a5b7;
-  --soft-accent: #0b7a4b;
-  --soft-accent-hover: #09663e;
-  --soft-accent-glow: rgba(11, 122, 75, 0.22);
-  --soft-accent-soft: rgba(11, 122, 75, 0.10);
+  --soft-accent: #B83B2A;
+  --soft-accent-hover: #9E2F20;
+  --soft-accent-glow: rgba(184, 59, 42, 0.24);
+  --soft-accent-soft: rgba(184, 59, 42, 0.11);
   --soft-danger: #c53030;
   --soft-ring-track: rgba(148, 163, 184, 0.24);
   --soft-divider: rgba(148, 163, 184, 0.28);
@@ -2070,10 +2070,10 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
   --soft-text: #f3f6fa;
   --soft-text-muted: #8a96a8;
   --soft-text-placeholder: #5e6a7c;
-  --soft-accent: #2ed497;
-  --soft-accent-hover: #3be0a3;
-  --soft-accent-glow: rgba(46, 212, 151, 0.28);
-  --soft-accent-soft: rgba(46, 212, 151, 0.13);
+  --soft-accent: #E05A47;
+  --soft-accent-hover: #EE6D5B;
+  --soft-accent-glow: rgba(224, 90, 71, 0.30);
+  --soft-accent-soft: rgba(224, 90, 71, 0.14);
   --soft-danger: #fb7185;
   --soft-ring-track: rgba(255, 255, 255, 0.08);
   --soft-divider: rgba(255, 255, 255, 0.08);
@@ -2111,10 +2111,26 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
   transition: background 0.35s ease, box-shadow 0.35s ease, color 0.25s ease;
 }
 
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 .soft-raised {
   background: linear-gradient(145deg, var(--soft-surface-hi), var(--soft-surface-lo));
   box-shadow: var(--soft-raised-shadow);
   transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease, background 0.3s ease, color 0.2s ease;
+}
+
+/* Raised sliding thumb without CSS transform transition so Framer Motion / GPU slide never stutters */
+.soft-thumb {
+  background: linear-gradient(145deg, var(--soft-surface-hi), var(--soft-surface-lo));
+  box-shadow: var(--soft-raised-shadow);
+  transition: box-shadow 0.25s ease, background 0.3s ease;
 }
 
 .soft-raised:hover:not(:disabled) {
@@ -2159,6 +2175,11 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
 
 .soft-inset-field input::placeholder {
   color: var(--soft-text-placeholder);
+}
+
+.soft-inset-field input::-ms-reveal,
+.soft-inset-field input::-ms-clear {
+  display: none;
 }
 
 .soft-inset-field input:-webkit-autofill,

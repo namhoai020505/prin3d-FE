@@ -33,7 +33,7 @@ export function SoftThemeToggle({ theme, onToggle }: SoftThemeToggleProps) {
     >
       <motion.span
         transition={{ type: 'spring', stiffness: 460, damping: 32 }}
-        className="soft-raised flex h-6 w-6 items-center justify-center rounded-full"
+        className="soft-thumb flex h-6 w-6 items-center justify-center rounded-full"
         initial={false}
         animate={{ x: isDark ? 30 : 0 }}
       >
@@ -45,7 +45,7 @@ export function SoftThemeToggle({ theme, onToggle }: SoftThemeToggleProps) {
               animate={{ rotate: 0, opacity: 1, scale: 1 }}
               exit={{ rotate: 45, opacity: 0, scale: 0.7 }}
               transition={{ duration: 0.18 }}
-              className="flex items-center justify-center text-[var(--soft-accent)] drop-shadow-[0_0_6px_rgba(46,212,151,0.55)]"
+              className="flex items-center justify-center text-[var(--soft-accent)] drop-shadow-[0_0_6px_rgba(224,90,71,0.55)]"
             >
               <Moon className="h-3.5 w-3.5" strokeWidth={2.2} />
             </motion.span>
@@ -85,10 +85,14 @@ export function SoftMedallion({
 }: SoftMedallionProps) {
   const clamped = Math.max(0, Math.min(1, progress));
   const targetOffset = MEDALLION_CIRCUMFERENCE * (1 - clamped);
+  const hasProgress = clamped > 0.001;
 
   return (
-    <div className="soft-medallion relative flex h-[104px] w-[104px] items-center justify-center rounded-full">
-      {/* Animated Circular Emerald Progress Ring */}
+    <div
+      className="soft-medallion relative flex h-[104px] w-[104px] items-center justify-center rounded-full"
+      data-progress={clamped.toFixed(3)}
+    >
+      {/* Animated Circular Vermilion Progress Ring */}
       <svg
         viewBox="0 0 104 104"
         className="pointer-events-none absolute inset-0 h-full w-full -rotate-90"
@@ -112,10 +116,13 @@ export function SoftMedallion({
           strokeLinecap="round"
           strokeDasharray={MEDALLION_CIRCUMFERENCE}
           initial={false}
-          animate={{ strokeDashoffset: targetOffset }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          animate={{
+            strokeDashoffset: targetOffset,
+            strokeOpacity: hasProgress ? 1 : 0,
+          }}
+          transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
           style={{
-            filter: isDark ? 'drop-shadow(0 0 6px rgba(46, 212, 151, 0.48))' : undefined,
+            filter: isDark ? 'drop-shadow(0 0 6px rgba(224, 90, 71, 0.50))' : undefined,
           }}
         />
       </svg>
