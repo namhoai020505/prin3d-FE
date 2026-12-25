@@ -11,6 +11,8 @@ import {
   Sun,
 } from 'lucide-react';
 
+import logoTheBoy from '../../assets/LOGOTheBoy.png';
+
 export type SoftAuthTheme = 'light' | 'dark';
 
 export interface SoftThemeToggleProps {
@@ -68,10 +70,11 @@ export function SoftThemeToggle({ theme, onToggle }: SoftThemeToggleProps) {
 }
 
 export interface SoftMedallionProps {
-  variant: 'fingerprint' | 'otp' | 'shield' | 'success';
+  variant: 'fingerprint' | 'otp' | 'shield' | 'success' | 'logo';
   progress: number; // 0..1
   isLoading?: boolean;
   isDark?: boolean;
+  className?: string;
 }
 
 const MEDALLION_RADIUS = 45;
@@ -82,6 +85,7 @@ export function SoftMedallion({
   progress,
   isLoading = false,
   isDark = false,
+  className = 'soft-medallion',
 }: SoftMedallionProps) {
   const clamped = Math.max(0, Math.min(1, progress));
   const targetOffset = MEDALLION_CIRCUMFERENCE * (1 - clamped);
@@ -89,7 +93,7 @@ export function SoftMedallion({
 
   return (
     <div
-      className="soft-medallion relative flex h-[104px] w-[104px] items-center justify-center rounded-full"
+      className={`${className} relative flex h-[104px] w-[104px] shrink-0 items-center justify-center rounded-full`}
       data-progress={clamped.toFixed(3)}
     >
       {/* Animated Circular Vermilion Progress Ring */}
@@ -131,17 +135,32 @@ export function SoftMedallion({
       <motion.div
         animate={isLoading ? { scale: [1, 0.96, 1] } : { scale: 1 }}
         transition={isLoading ? { repeat: Infinity, duration: 1.15, ease: 'easeInOut' } : { duration: 0.25 }}
-        className="soft-medallion-core flex h-[70px] w-[70px] items-center justify-center rounded-full"
+        className="soft-medallion-core relative flex h-[70px] w-[70px] items-center justify-center overflow-hidden rounded-full"
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {variant === 'success' ? (
+        <AnimatePresence initial={false}>
+          {variant === 'logo' ? (
+            <motion.div
+              key="logo"
+              initial={{ scale: 0.32, opacity: 0, rotate: -135 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              exit={{ scale: 0.55, opacity: 0, rotate: 90 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+              className="absolute inset-0 flex items-center justify-center p-2.5"
+            >
+              <img
+                src={logoTheBoy}
+                alt="THE BOYS"
+                className="h-11 w-11 object-contain drop-shadow-xs"
+              />
+            </motion.div>
+          ) : variant === 'success' ? (
             <motion.div
               key="success"
               initial={{ scale: 0.55, opacity: 0, rotate: -12 }}
               animate={{ scale: 1, opacity: 1, rotate: 0 }}
               exit={{ scale: 0.6, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 420, damping: 24 }}
-              className="text-[var(--soft-accent)]"
+              className="absolute inset-0 flex items-center justify-center text-[var(--soft-accent)]"
             >
               <Check className="h-8 w-8" strokeWidth={2.6} />
             </motion.div>
@@ -151,8 +170,8 @@ export function SoftMedallion({
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-[var(--soft-text)]"
+              transition={{ duration: 0.18 }}
+              className="absolute inset-0 flex items-center justify-center text-[var(--soft-text)]"
             >
               <KeyRound className="h-7 w-7" strokeWidth={1.85} />
             </motion.div>
@@ -162,8 +181,8 @@ export function SoftMedallion({
               initial={{ scale: 0.8, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.8, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-[var(--soft-text)]"
+              transition={{ duration: 0.18 }}
+              className="absolute inset-0 flex items-center justify-center text-[var(--soft-text)]"
             >
               <ShieldCheck className="h-7 w-7" strokeWidth={1.85} />
             </motion.div>
@@ -171,10 +190,10 @@ export function SoftMedallion({
             <motion.div
               key="fingerprint"
               initial={{ scale: 0.85, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.85, opacity: 0 }}
-              transition={{ duration: 0.2 }}
-              className="text-[var(--soft-text)]"
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              exit={{ scale: 0.35, opacity: 0, rotate: 145 }}
+              transition={{ duration: 0.22, ease: [0.65, 0, 0.25, 1] }}
+              className="absolute inset-0 flex items-center justify-center text-[var(--soft-text)]"
             >
               <Fingerprint className="h-8 w-8" strokeWidth={1.65} />
             </motion.div>

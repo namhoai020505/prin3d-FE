@@ -35,8 +35,59 @@ import {
   SoftThemeToggle,
   type SoftAuthTheme,
 } from './auth/SoftAuthPrimitives';
+import LoginVortexCanvas from './auth/LoginVortexCanvas';
 
 export type AuthModalMode = 'login' | 'signup' | 'verify-otp' | 'forgot-password' | 'reset-password';
+type LoginTransitionStage = 'idle' | 'confirmed' | 'collapsing' | 'logo' | 'docking';
+
+interface MorphGeometry {
+  startDx: number;
+  startDy: number;
+  dockDx: number;
+  dockDy: number;
+  dockScale: number;
+  portalLabel: string;
+}
+
+const MEDALLION_SIZE = 104;
+
+const getPortalTagline = (normalizedRole: string | null) => {
+  if (normalizedRole === 'admin') return 'Admin Atelier';
+  if (normalizedRole === 'manager') return 'Manager Hub';
+  if (normalizedRole === 'staff') return 'Staff Atelier';
+  return 'Studio 3D';
+};
+
+const measureDockTarget = (normalizedRole: string | null) => {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+
+  if (typeof document !== 'undefined') {
+    const logoEl = document.querySelector('[data-portal-logo]');
+    if (logoEl) {
+      const rect = logoEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return {
+          dockDx: rect.left + rect.width / 2 - vw / 2,
+          dockDy: rect.top + rect.height / 2 - vh / 2,
+          dockScale: rect.width / MEDALLION_SIZE,
+        };
+      }
+    }
+  }
+
+  // Pixel-accurate fallbacks matching Admin/Manager/Staff Sidebar (44, 46, 44px) & UserSidebar (36, 36, 40px)
+  const isPortalRole =
+    normalizedRole === 'admin' || normalizedRole === 'manager' || normalizedRole === 'staff';
+  const targetX = isPortalRole ? 44 : 36;
+  const targetY = isPortalRole ? 46 : 36;
+  const targetSize = isPortalRole ? 44 : 40;
+  return {
+    dockDx: targetX - vw / 2,
+    dockDy: targetY - vh / 2,
+    dockScale: targetSize / MEDALLION_SIZE,
+  };
+};
 
 export interface LoginModalProps {
   isOpen?: boolean;
@@ -156,16 +207,24 @@ export default function LoginModal({
   const [authError, setAuthError] = useState<string | null>(null);
   const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
-  const successTimerRef = useRef<number | null>(null);
+  const [transitionStage, setTransitionStage] = useState<LoginTransitionStage>('idle');
+  const [morphGeo, setMorphGeo] = useState<MorphGeometry>({
+    startDx: 0,
+    startDy: -110,
+    dockDx: -676,
+    dockDy: -404,
+    dockScale: 44 / MEDALLION_SIZE,
+    portalLabel: 'Studio 3D',
+  });
+  const medallionWrapRef = useRef<HTMLDivElement | null>(null);
+  const successTimersRef = useRef<number[]>([]);
 
-  const clearSuccessTimer = useCallback(() => {
-    if (successTimerRef.current !== null) {
-      window.clearTimeout(successTimerRef.current);
-      successTimerRef.current = null;
-    }
+  const clearSuccessTimers = useCallback(() => {
+    successTimersRef.current.forEach((id) => window.clearTimeout(id));
+    successTimersRef.current = [];
   }, []);
 
-  useEffect(() => () => clearSuccessTimer(), [clearSuccessTimer]);
+  useEffect(() => () => clearSuccessTimers(), [clearSuccessTimers]);
 
   const toggleSoftTheme = () => {
     setSoftTheme((prev) => {
@@ -184,19 +243,22 @@ export default function LoginModal({
     setSignupStep(0);
     setStepDirection(1);
     setAuthSucceeded(false);
+    setTransitionStage('idle');
     setAuthError(null);
     setAuthNotice(null);
   }, []);
 
   const handleClose = useCallback(() => {
-    clearSuccessTimer();
+    clearSuccessTimers();
     resetProgressSteps();
+    setPassword('');
+    setOtpToken('');
     if (controlledOnClose) {
       controlledOnClose();
     } else {
       setInternalIsOpen(false);
     }
-  }, [clearSuccessTimer, controlledOnClose, resetProgressSteps]);
+  }, [clearSuccessTimers, controlledOnClose, resetProgressSteps]);
 
   const switchAuthMode = (nextMode: AuthModalMode) => {
     setMode(nextMode);
@@ -248,34 +310,85 @@ export default function LoginModal({
   // Phím ESC đóng Modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && transitionStage === 'idle') {
         handleClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleClose]);
+  }, [isOpen, transitionStage, handleClose]);
 
   const startResendCountdown = () => setCountdown(60);
 
   const completeAuthenticatedFlow = useCallback(
     (role?: string | null) => {
-      setAuthSucceeded(true);
-      clearSuccessTimer();
-      successTimerRef.current = window.setTimeout(() => {
-        successTimerRef.current = null;
-        handleClose();
-        onLoginSuccess?.();
+      clearSuccessTimers();
 
-        const effectiveRole = role || getRoleFromAccessToken();
-        const normalizedRole = normalizeRole(effectiveRole);
-        if (normalizedRole === 'admin' || normalizedRole === 'staff' || normalizedRole === 'manager') {
-          const targetUrl = getPostLoginRedirect(effectiveRole);
+      const effectiveRole = role || getRoleFromAccessToken();
+      const normalizedRole = normalizeRole(effectiveRole);
+      const isPortalRole =
+        normalizedRole === 'admin' || normalizedRole === 'staff' || normalizedRole === 'manager';
+      const targetUrl = isPortalRole ? getPostLoginRedirect(effectiveRole) : null;
+
+      // Capture exact fingerprint medallion screen rect before collapse begins
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+      const medRect = medallionWrapRef.current?.getBoundingClientRect();
+      const startDx = medRect ? medRect.left + medRect.width / 2 - vw / 2 : 0;
+      const startDy = medRect ? medRect.top + medRect.height / 2 - vh / 2 : -110;
+      const initialDock = measureDockTarget(normalizedRole);
+
+      setMorphGeo({
+        startDx,
+        startDy,
+        dockDx: initialDock.dockDx,
+        dockDy: initialDock.dockDy,
+        dockScale: initialDock.dockScale,
+        portalLabel: getPortalTagline(normalizedRole),
+      });
+
+      // Stage 1 (0..300ms): Progress ring hits 100% + "Bạn đã đăng nhập" confirmation
+      setAuthSucceeded(true);
+      setTransitionStage('confirmed');
+
+      // Stage 2 (300..800ms): Whole cream circle & login card swirl & collapse into the center fingerprint circle
+      const tCollapse = window.setTimeout(() => {
+        setTransitionStage('collapsing');
+      }, 300);
+
+      // Stage 3 (800..1340ms): Inside the centered vortex eye, fingerprint spins into THE BOYS logo
+      const tLogo = window.setTimeout(() => {
+        setTransitionStage('logo');
+      }, 800);
+
+      // Navigate silently underneath the live vortex curtain before docking begins
+      const tNavigate = window.setTimeout(() => {
+        if (targetUrl) {
           navigate(targetUrl, { replace: true });
         }
-      }, 650);
+      }, 1060);
+
+      // Stage 4 (1340..1880ms): Re-measure live [data-portal-logo], fly logo to top-left corner & dissolve vortex
+      const tDock = window.setTimeout(() => {
+        const liveDock = measureDockTarget(normalizedRole);
+        setMorphGeo((prev) => ({
+          ...prev,
+          dockDx: liveDock.dockDx,
+          dockDy: liveDock.dockDy,
+          dockScale: liveDock.dockScale,
+        }));
+        setTransitionStage('docking');
+      }, 1340);
+
+      // Finish (1920ms): Unmount overlay cleanly leaving live sidebar logo seated
+      const tDone = window.setTimeout(() => {
+        handleClose();
+        onLoginSuccess?.();
+      }, 1920);
+
+      successTimersRef.current = [tCollapse, tLogo, tNavigate, tDock, tDone];
     },
-    [clearSuccessTimer, handleClose, navigate, onLoginSuccess]
+    [clearSuccessTimers, handleClose, navigate, onLoginSuccess]
   );
 
   // Xử lý Đăng Nhập từng bước (Email -> Mật khẩu -> Xác thực)
@@ -565,13 +678,15 @@ export default function LoginModal({
   const showSegmentedTabs = mode === 'login' || mode === 'signup';
 
   // Compute medallion visual state & progress arc (0..1)
-  const medallionVariant = authSucceeded
-    ? 'success'
-    : mode === 'verify-otp'
-      ? 'otp'
-      : mode === 'forgot-password' || mode === 'reset-password'
-        ? 'shield'
-        : 'fingerprint';
+  // Keep fingerprint visible while ring hits 100% & collapses, then morph directly into THE BOYS logo
+  const medallionVariant =
+    transitionStage === 'logo' || transitionStage === 'docking'
+      ? 'logo'
+      : mode === 'verify-otp'
+        ? 'otp'
+        : mode === 'forgot-password' || mode === 'reset-password'
+          ? 'shield'
+          : 'fingerprint';
 
   const medallionProgress = (() => {
     if (authSucceeded) return 1;
@@ -653,31 +768,176 @@ export default function LoginModal({
             ? 'Nhập email để nhận mã xác thực OTP'
             : 'Nhập mã xác nhận và thiết lập mật khẩu mới';
 
+  const isMorphing =
+    transitionStage === 'collapsing' ||
+    transitionStage === 'logo' ||
+    transitionStage === 'docking';
+
   return (
     <div
       data-theme={softTheme}
-      className={`soft-auth-root fixed inset-0 z-[120] flex items-center justify-center p-4 backdrop-blur-md transition-colors duration-300 ${
-        isDark ? 'bg-[#090C12]/80' : 'bg-[#D7E1E9]/72'
-      }`}
+      data-transition-stage={transitionStage}
+      className="soft-auth-root fixed inset-0 z-[120] flex items-center justify-center overflow-hidden p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
+        if (e.target === e.currentTarget && transitionStage === 'idle') handleClose();
       }}
     >
+      {/* Layer 0: Solid Vermilion Fallback + Static-Until-Success Cream & Vermilion WebGL Vortex */}
       <motion.div
-        initial={{ opacity: 0, scale: 0.94, y: 12 }}
-        animate={{ opacity: 1, scale: 1, y: 0 }}
-        transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-        className="w-full max-w-[392px] flex flex-col items-center"
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: transitionStage === 'docking' ? 0 : 1 }}
+        transition={{
+          duration: transitionStage === 'docking' ? 0.5 : 0.3,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="pointer-events-none fixed inset-0"
+        style={{ backgroundColor: 'var(--soft-stage-outer)' }}
+      >
+        <LoginVortexCanvas
+          stage={transitionStage}
+          isDark={isDark}
+          dockOffsetX={morphGeo.dockDx}
+          dockOffsetY={morphGeo.dockDy}
+        />
+      </motion.div>
+
+      {/* Layer 2: Hero Morph Orb (Swirling Vortex Core -> Fingerprint morphs into THE BOYS Logo -> Docks to Top-Left Corner) */}
+      {isMorphing && (
+        <motion.div
+          aria-hidden="true"
+          data-login-morph-orb={transitionStage}
+          initial={{
+            x: morphGeo.startDx,
+            y: morphGeo.startDy,
+            scale: 1,
+            opacity: 1,
+          }}
+          animate={
+            transitionStage === 'collapsing'
+              ? { x: 0, y: 0, scale: 1.05, opacity: 1 }
+              : transitionStage === 'logo'
+                ? { x: 0, y: 0, scale: 1.08, opacity: 1 }
+                : {
+                    x: morphGeo.dockDx,
+                    y: morphGeo.dockDy,
+                    scale: morphGeo.dockScale,
+                    opacity: 1,
+                  }
+          }
+          transition={
+            transitionStage === 'docking'
+              ? { duration: 0.54, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.46, ease: [0.22, 1, 0.36, 1] }
+          }
+          className="pointer-events-none fixed left-1/2 top-1/2 z-30 flex flex-col items-center"
+          style={{
+            width: MEDALLION_SIZE,
+            height: MEDALLION_SIZE,
+            marginLeft: -MEDALLION_SIZE / 2,
+            marginTop: -MEDALLION_SIZE / 2,
+          }}
+        >
+          {/* Spinning Cream & Vermilion Vortex Ring hugging the orb as streams swirl into the logo */}
+          <motion.svg
+            viewBox="0 0 140 140"
+            className="pointer-events-none absolute -inset-[18px] h-[140px] w-[140px]"
+            initial={{ rotate: 0, opacity: 0, scale: 1.35 }}
+            animate={
+              transitionStage === 'collapsing'
+                ? { rotate: 240, opacity: 0.95, scale: 1.04 }
+                : transitionStage === 'logo'
+                  ? { rotate: 520, opacity: 0.85, scale: 1 }
+                  : { rotate: 760, opacity: 0, scale: 0.72 }
+            }
+            transition={{
+              duration: transitionStage === 'docking' ? 0.42 : 0.65,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <circle
+              cx="70"
+              cy="70"
+              r="62"
+              fill="none"
+              stroke="#F6F3EE"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="92 48 34 62"
+              opacity="0.88"
+            />
+            <circle
+              cx="70"
+              cy="70"
+              r="55"
+              fill="none"
+              stroke="#EC553C"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray="66 44 26 52"
+              opacity="0.92"
+            />
+          </motion.svg>
+
+          <SoftMedallion
+            variant={transitionStage === 'collapsing' ? 'fingerprint' : 'logo'}
+            progress={transitionStage === 'docking' ? 0 : 1}
+            isLoading={false}
+            isDark={isDark}
+            className="soft-medallion-morph"
+          />
+
+          {/* Centered brand wordmark underneath logo (absolutely positioned so orb stays a perfect 104x104 circle) */}
+          <AnimatePresence>
+            {transitionStage === 'logo' && (
+              <motion.div
+                key="brand-splash-caption"
+                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute top-full left-1/2 mt-5 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-full bg-[#3A0B07]/68 px-4 py-1.5 text-center backdrop-blur-xs"
+              >
+                <span className="text-[14px] font-bold tracking-[0.22em] text-[#F6F3EE]">
+                  THE BOYS
+                </span>
+                <span className="mt-0.5 text-[10.5px] font-medium tracking-[0.06em] text-[#F6F3EE]/85">
+                  {morphGeo.portalLabel}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      {/* Layer 3: Interactive Soft UI Login Card (swirls & implodes into the vortex center on success) */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 12, rotate: 0 }}
+        animate={
+          isMorphing
+            ? { opacity: 0, scale: 0.18, y: 0, rotate: -26, filter: 'blur(9px)' }
+            : { opacity: 1, scale: 1, y: 0, rotate: 0, filter: 'blur(0px)' }
+        }
+        transition={
+          isMorphing
+            ? { duration: 0.38, ease: [0.65, 0, 0.25, 1] }
+            : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+        }
+        className={`relative z-20 w-full max-w-[392px] flex flex-col items-center ${
+          isMorphing ? 'pointer-events-none' : ''
+        }`}
       >
         {/* Top Floating Controls Bar (Theme Toggle Switch + Close Button) */}
         <div className="mb-3 flex w-full items-center justify-end gap-2.5 px-1">
-          <SoftThemeToggle theme={softTheme} onToggle={toggleSoftTheme} />
+          <div className="rounded-full shadow-[0_8px_22px_rgba(45,8,4,0.30)]">
+            <SoftThemeToggle theme={softTheme} onToggle={toggleSoftTheme} />
+          </div>
           <button
             type="button"
             onClick={handleClose}
             aria-label="Đóng bảng đăng nhập"
             title="Đóng"
-            className="soft-raised group flex h-8 w-8 items-center justify-center rounded-full text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--soft-accent)]"
+            className="soft-raised group flex h-8 w-8 items-center justify-center rounded-full text-[var(--soft-text-muted)] shadow-[0_8px_22px_rgba(45,8,4,0.30)] hover:text-[var(--soft-text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--soft-accent)]"
           >
             <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
           </button>
@@ -722,7 +982,12 @@ export default function LoginModal({
           )}
 
           {/* Center Biometric / Progress Medallion */}
-          <div className="mb-4 flex justify-center">
+          <div
+            ref={medallionWrapRef}
+            className={`mb-4 flex justify-center transition-opacity duration-75 ${
+              isMorphing ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
             <SoftMedallion
               variant={medallionVariant}
               progress={medallionProgress}
