@@ -13,6 +13,7 @@ import {
 import { toast } from 'react-toastify';
 import { getMe, logout, revokeAllSessions, type CurrentUserDto } from '../../services/authService';
 import CreditTopUpModal from './components/CreditTopUpModal';
+import { BentoReveal } from '../../components/bento/BentoPrimitives';
 
 export default function Profile() {
   const navigate = useNavigate();
@@ -107,7 +108,10 @@ export default function Profile() {
     <div className="bg-[#F6F3EE] text-[#231F1E] pb-12">
       {/* Page Header */}
       <section className="bg-[#FDFBF7] border-b border-[#231F1E]/8">
-        <div className="max-w-5xl mx-auto px-6 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+        <BentoReveal
+          index={0}
+          className="max-w-5xl mx-auto px-6 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6"
+        >
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-2xl bg-[#EFE9DF] border border-[#231F1E]/10 flex items-center justify-center text-[#231F1E] text-xl font-medium shrink-0">
               {(user?.fullName || 'U').slice(0, 1).toUpperCase()}
@@ -153,7 +157,7 @@ export default function Profile() {
               <span>Đăng xuất</span>
             </button>
           </div>
-        </div>
+        </BentoReveal>
       </section>
 
       {/* Main Content */}
@@ -183,44 +187,50 @@ export default function Profile() {
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
-                  <span className="text-xs text-[#5E554A]">Lượt dùng thử miễn phí</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
-                      {trialCredits}
-                    </span>
-                    <span className="text-xs text-[#7B7266]">lượt</span>
+                <BentoReveal index={1}>
+                  <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 hover:border-[#231F1E]/18 hover:shadow-[0_10px_28px_rgba(35,31,30,0.06)] transition-[border-color,box-shadow] duration-200 flex flex-col justify-between gap-4">
+                    <span className="text-xs text-[#5E554A]">Lượt dùng thử miễn phí</span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
+                        {trialCredits}
+                      </span>
+                      <span className="text-xs text-[#7B7266]">lượt</span>
+                    </div>
                   </div>
-                </div>
+                </BentoReveal>
 
-                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="text-xs text-[#5E554A]">Lượt đã mua</span>
-                    <button
-                      type="button"
-                      onClick={() => setIsTopUpOpen(true)}
-                      className="h-7 px-2.5 rounded-md bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-xs font-medium transition-colors duration-150 cursor-pointer"
-                    >
-                      + Nạp thêm
-                    </button>
+                <BentoReveal index={2}>
+                  <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 hover:border-[#231F1E]/18 hover:shadow-[0_10px_28px_rgba(35,31,30,0.06)] transition-[border-color,box-shadow] duration-200 flex flex-col justify-between gap-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs text-[#5E554A]">Lượt đã mua</span>
+                      <button
+                        type="button"
+                        onClick={() => setIsTopUpOpen(true)}
+                        className="h-7 px-2.5 rounded-md bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-xs font-medium transition-colors duration-150 cursor-pointer"
+                      >
+                        + Nạp thêm
+                      </button>
+                    </div>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
+                        {user?.purchasedRemaining ?? 0}
+                      </span>
+                      <span className="text-xs text-[#7B7266]">lượt</span>
+                    </div>
                   </div>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
-                      {user?.purchasedRemaining ?? 0}
-                    </span>
-                    <span className="text-xs text-[#7B7266]">lượt</span>
-                  </div>
-                </div>
+                </BentoReveal>
 
-                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
-                  <span className="text-xs text-[#5E554A]">Mô hình đã tạo</span>
-                  <div className="flex items-baseline gap-2">
-                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
-                      {user?.totalUsed ?? 0}
-                    </span>
-                    <span className="text-xs text-[#7B7266]">mẫu 3D</span>
+                <BentoReveal index={3}>
+                  <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 hover:border-[#231F1E]/18 hover:shadow-[0_10px_28px_rgba(35,31,30,0.06)] transition-[border-color,box-shadow] duration-200 flex flex-col justify-between gap-4">
+                    <span className="text-xs text-[#5E554A]">Mô hình đã tạo</span>
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
+                        {user?.totalUsed ?? 0}
+                      </span>
+                      <span className="text-xs text-[#7B7266]">mẫu 3D</span>
+                    </div>
                   </div>
-                </div>
+                </BentoReveal>
               </div>
             </section>
 
@@ -235,29 +245,30 @@ export default function Profile() {
                   { label: 'Studio 3D', desc: 'Tạo và xem mô hình 3D', path: '/create', icon: Box },
                   { label: 'Bảng giá', desc: 'Gói lượt tạo và vật liệu in', path: '/ticket-prices', icon: CreditCard },
                   { label: 'Đơn hàng', desc: 'Theo dõi tiến độ gia công', path: '/my-bookings', icon: Printer },
-                ].map((item) => {
+                ].map((item, idx) => {
                   const Icon = item.icon;
                   return (
-                    <button
-                      key={item.path}
-                      type="button"
-                      onClick={() => navigate(item.path)}
-                      className="p-5 rounded-2xl bg-[#FDFBF7] hover:bg-[#EFE9DF]/60 border border-[#231F1E]/10 flex items-center justify-between gap-4 text-left transition-colors duration-150 cursor-pointer group"
-                    >
-                      <div className="flex items-center gap-3.5">
-                        <div className="w-9 h-9 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A] shrink-0">
-                          <Icon className="w-4 h-4" strokeWidth={1.5} />
+                    <BentoReveal key={item.path} index={idx + 4}>
+                      <button
+                        type="button"
+                        onClick={() => navigate(item.path)}
+                        className="w-full p-5 rounded-2xl bg-[#FDFBF7] hover:bg-[#EFE9DF]/60 border border-[#231F1E]/10 hover:border-[#231F1E]/18 hover:shadow-[0_10px_26px_rgba(35,31,30,0.06)] flex items-center justify-between gap-4 text-left transition-[background-color,border-color,box-shadow] duration-200 cursor-pointer group"
+                      >
+                        <div className="flex items-center gap-3.5">
+                          <div className="w-9 h-9 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A] shrink-0">
+                            <Icon className="w-4 h-4" strokeWidth={1.5} />
+                          </div>
+                          <div>
+                            <div className="text-sm font-medium text-[#231F1E]">{item.label}</div>
+                            <div className="text-xs text-[#7B7266] mt-0.5">{item.desc}</div>
+                          </div>
                         </div>
-                        <div>
-                          <div className="text-sm font-medium text-[#231F1E]">{item.label}</div>
-                          <div className="text-xs text-[#7B7266] mt-0.5">{item.desc}</div>
-                        </div>
-                      </div>
-                      <ArrowRight
-                        className="w-4 h-4 text-[#7B7266] group-hover:text-[#231F1E] transition-colors shrink-0"
-                        strokeWidth={1.5}
-                      />
-                    </button>
+                        <ArrowRight
+                          className="w-4 h-4 text-[#7B7266] group-hover:text-[#231F1E] transition-colors shrink-0"
+                          strokeWidth={1.5}
+                        />
+                      </button>
+                    </BentoReveal>
                   );
                 })}
               </div>

@@ -182,16 +182,16 @@ export default function Footer({ showShowcase = false }: FooterProps) {
           </div>
 
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
-            <Link to="/create" viewTransition className="hover:text-[#231F1E] transition-colors">
+            <Link to="/create" className="hover:text-[#231F1E] transition-colors">
               Studio 3D
             </Link>
-            <Link to="/ticket-prices" viewTransition className="hover:text-[#231F1E] transition-colors">
+            <Link to="/ticket-prices" className="hover:text-[#231F1E] transition-colors">
               Bảng giá
             </Link>
-            <Link to="/my-bookings" viewTransition className="hover:text-[#231F1E] transition-colors">
+            <Link to="/my-bookings" className="hover:text-[#231F1E] transition-colors">
               Đơn hàng
             </Link>
-            <Link to="/profile" viewTransition className="hover:text-[#231F1E] transition-colors">
+            <Link to="/profile" className="hover:text-[#231F1E] transition-colors">
               Hồ sơ
             </Link>
 

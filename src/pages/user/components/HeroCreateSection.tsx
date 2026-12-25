@@ -28,6 +28,7 @@ import {
   type ModelPreset,
 } from '../../../constants/models';
 import { getAccessToken } from '../../../lib/auth';
+import { BentoReveal } from '../../../components/bento/BentoPrimitives';
 import HeroCharacterCanvas from './HeroCharacterCanvas';
 import heroStarryBg from '../../../assets/images/hero-starry-bg.jpg';
 
@@ -161,7 +162,8 @@ export default function HeroCreateSection() {
     <section className="relative w-full bg-[#F6F3EE] border-b border-[#231F1E]/8">
       <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-8 flex flex-col min-h-[calc(100vh-16px)]">
         {/* Quiet Top Navigation — High contrast espresso ink on warm cream */}
-        <header className="h-16 flex items-center justify-between gap-6 border-b border-[#231F1E]/8">
+        <BentoReveal index={0}>
+          <header className="h-16 flex items-center justify-between gap-6 border-b border-[#231F1E]/8">
           <button
             type="button"
             onClick={() => navigate('/')}
@@ -230,7 +232,8 @@ export default function HeroCreateSection() {
               <Menu className="w-4 h-4" strokeWidth={1.5} />
             )}
           </button>
-        </header>
+          </header>
+        </BentoReveal>
 
         {/* Mobile navigation drawer */}
         {mobileMenuOpen && (
@@ -272,7 +275,7 @@ export default function HeroCreateSection() {
         <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-8 lg:py-12">
           {/* Left Column: Headline + Upload Console (6 cols) */}
           <div className="lg:col-span-6 flex flex-col items-start gap-6">
-            <div className="space-y-4 max-w-xl">
+            <BentoReveal index={1} className="space-y-4 max-w-xl">
               <h1 className="text-[36px] sm:text-[48px] lg:text-[56px] font-medium leading-[1.06] tracking-[-0.025em] text-[#231F1E]">
                 Biến ảnh 2D thành{' '}
                 <span className="text-[#B83B2A]">mô hình 3D</span> sẵn sàng in
@@ -280,10 +283,10 @@ export default function HeroCreateSection() {
               <p className="text-base sm:text-lg leading-relaxed text-[#5E554A] max-w-[34rem]">
                 Tải ảnh chụp hoặc bản phác thảo để dựng khối 3D kín nước, xuất file STL/GLB và đặt in Resin SLA hoặc nhựa FDM giao tận tay
               </p>
-            </div>
+            </BentoReveal>
 
             {/* Interactive 2D-to-3D Upload Console */}
-            <div className="w-full max-w-[580px]">
+            <BentoReveal index={2} className="w-full max-w-[580px]">
               <input
                 type="file"
                 ref={fileInputRef}
@@ -525,11 +528,11 @@ export default function HeroCreateSection() {
                   </span>
                 </button>
               </div>
-            </div>
+            </BentoReveal>
           </div>
 
           {/* Right Column: Interactive 3D Character on Warm Clay/Sand Studio Sweep (6 cols) */}
-          <div className="lg:col-span-6 flex flex-col">
+          <BentoReveal index={3} className="lg:col-span-6 flex flex-col">
             <div className="relative w-full aspect-[4/4.3] lg:aspect-[5/5.2] max-h-[640px] rounded-2xl overflow-hidden border border-[#231F1E]/8 bg-[#ECE4D8]">
               <HeroCharacterCanvas
                 videoSrc={VIDEO_SRC}
@@ -547,7 +550,7 @@ export default function HeroCreateSection() {
                 </span>
               </div>
             </div>
-          </div>
+          </BentoReveal>
         </div>
       </div>
     </section>

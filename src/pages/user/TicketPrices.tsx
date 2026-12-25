@@ -8,6 +8,7 @@ import {
   Truck,
 } from 'lucide-react';
 import CreditTopUpModal from './components/CreditTopUpModal';
+import { BentoReveal, BentoScrollReveal } from '../../components/bento/BentoPrimitives';
 
 interface AiCreditPackage {
   id: 'starter' | 'creator' | 'studio';
@@ -115,7 +116,10 @@ export default function TicketPrices() {
     <div className="min-h-screen bg-[#F6F3EE] text-[#231F1E]">
       {/* Page Header — Calm, left-aligned on warm paper */}
       <section className="bg-[#FDFBF7] border-b border-[#231F1E]/8">
-        <div className="max-w-6xl mx-auto px-6 sm:px-8 py-12 flex flex-col md:flex-row md:items-end justify-between gap-6">
+        <BentoReveal
+          index={0}
+          className="max-w-6xl mx-auto px-6 sm:px-8 py-12 flex flex-col md:flex-row md:items-end justify-between gap-6"
+        >
           <div className="max-w-2xl space-y-2">
             <p className="font-mono text-xs text-[#7B7266]">
               Biểu phí tạo mẫu AI &amp; xưởng in 3D
@@ -136,13 +140,16 @@ export default function TicketPrices() {
             <span>Nạp lượt qua VietQR</span>
             <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
           </button>
-        </div>
+        </BentoReveal>
       </section>
 
       <div className="max-w-6xl mx-auto px-6 sm:px-8 py-12 space-y-16">
         {/* Section 1: AI Credit Packages */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#231F1E]/8">
+          <BentoReveal
+            index={1}
+            className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#231F1E]/8"
+          >
             <div className="space-y-1">
               <h2 className="text-xl font-medium text-[#231F1E]">
                 Gói lượt tạo mô hình 3D
@@ -154,86 +161,90 @@ export default function TicketPrices() {
             <span className="font-mono text-xs text-[#7B7266] tabular-nums">
               Không giới hạn thời hạn sử dụng
             </span>
-          </div>
+          </BentoReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {AI_PACKAGES.map((pkg) => (
-              <div
-                key={pkg.id}
-                className={`rounded-2xl p-6 bg-[#FDFBF7] flex flex-col justify-between gap-6 border transition-colors duration-150 ${
-                  pkg.isPopular
-                    ? 'border-[#B83B2A]/45 shadow-[0_8px_24px_rgba(35,31,30,0.06)]'
-                    : 'border-[#231F1E]/10'
-                }`}
-              >
-                <div className="space-y-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-medium text-[#231F1E]">{pkg.name}</h3>
-                      <p className="text-xs text-[#5E554A] mt-1 leading-relaxed">{pkg.desc}</p>
-                    </div>
-                    {pkg.note && (
-                      <span
-                        className={`text-xs font-medium px-2.5 py-1 rounded-md shrink-0 ${
-                          pkg.isPopular
-                            ? 'bg-[#FDF2F0] text-[#B83B2A]'
-                            : 'bg-[#EFE9DF] text-[#5E554A]'
-                        }`}
-                      >
-                        {pkg.note}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="py-4 border-y border-[#231F1E]/8 space-y-1">
-                    <div className="text-[30px] font-medium leading-none tracking-[-0.02em] font-mono tabular-nums text-[#231F1E]">
-                      {formatVnd(pkg.priceVnd)}
-                    </div>
-                    <div className="flex items-center justify-between text-xs pt-2 text-[#5E554A]">
-                      <span className="font-medium text-[#231F1E] tabular-nums">
-                        {pkg.credits} lượt tạo 3D
-                      </span>
-                      <span className="font-mono text-[#7B7266] tabular-nums">
-                        {formatVnd(pkg.unitPriceVnd)} / lượt
-                      </span>
-                    </div>
-                  </div>
-
-                  <ul className="space-y-2.5 text-xs text-[#5E554A]">
-                    <li className="flex items-center gap-2.5">
-                      <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
-                      <span>Tạo trực tiếp từ ảnh 2D hoặc bản phác thảo</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
-                      <span>Xuất định dạng STL, OBJ và GLB</span>
-                    </li>
-                    <li className="flex items-center gap-2.5">
-                      <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
-                      <span>Hỗ trợ kiểm định độ kín nước trước khi in</span>
-                    </li>
-                  </ul>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setIsTopUpOpen(true)}
-                  className={`h-10 w-full rounded-lg text-sm font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer ${
+            {AI_PACKAGES.map((pkg, idx) => (
+              <BentoReveal key={pkg.id} index={idx + 2} className="h-full">
+                <div
+                  className={`h-full rounded-2xl p-6 bg-[#FDFBF7] flex flex-col justify-between gap-6 border transition-[border-color,box-shadow] duration-200 hover:shadow-[0_12px_30px_rgba(35,31,30,0.07)] ${
                     pkg.isPopular
-                      ? 'bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7]'
-                      : 'bg-[#F6F3EE] hover:bg-[#EFE9DF] text-[#231F1E] border border-[#231F1E]/12'
+                      ? 'border-[#B83B2A]/45 shadow-[0_8px_24px_rgba(35,31,30,0.06)]'
+                      : 'border-[#231F1E]/10 hover:border-[#231F1E]/20'
                   }`}
                 >
-                  Nạp gói này
-                </button>
-              </div>
+                  <div className="space-y-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-medium text-[#231F1E]">{pkg.name}</h3>
+                        <p className="text-xs text-[#5E554A] mt-1 leading-relaxed">{pkg.desc}</p>
+                      </div>
+                      {pkg.note && (
+                        <span
+                          className={`text-xs font-medium px-2.5 py-1 rounded-md shrink-0 ${
+                            pkg.isPopular
+                              ? 'bg-[#FDF2F0] text-[#B83B2A]'
+                              : 'bg-[#EFE9DF] text-[#5E554A]'
+                          }`}
+                        >
+                          {pkg.note}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="py-4 border-y border-[#231F1E]/8 space-y-1">
+                      <div className="text-[30px] font-medium leading-none tracking-[-0.02em] font-mono tabular-nums text-[#231F1E]">
+                        {formatVnd(pkg.priceVnd)}
+                      </div>
+                      <div className="flex items-center justify-between text-xs pt-2 text-[#5E554A]">
+                        <span className="font-medium text-[#231F1E] tabular-nums">
+                          {pkg.credits} lượt tạo 3D
+                        </span>
+                        <span className="font-mono text-[#7B7266] tabular-nums">
+                          {formatVnd(pkg.unitPriceVnd)} / lượt
+                        </span>
+                      </div>
+                    </div>
+
+                    <ul className="space-y-2.5 text-xs text-[#5E554A]">
+                      <li className="flex items-center gap-2.5">
+                        <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
+                        <span>Tạo trực tiếp từ ảnh 2D hoặc bản phác thảo</span>
+                      </li>
+                      <li className="flex items-center gap-2.5">
+                        <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
+                        <span>Xuất định dạng STL, OBJ và GLB</span>
+                      </li>
+                      <li className="flex items-center gap-2.5">
+                        <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
+                        <span>Hỗ trợ kiểm định độ kín nước trước khi in</span>
+                      </li>
+                    </ul>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setIsTopUpOpen(true)}
+                    className={`h-10 w-full rounded-lg text-sm font-medium transition-colors duration-150 active:scale-[0.98] cursor-pointer ${
+                      pkg.isPopular
+                        ? 'bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7]'
+                        : 'bg-[#F6F3EE] hover:bg-[#EFE9DF] text-[#231F1E] border border-[#231F1E]/12'
+                    }`}
+                  >
+                    Nạp gói này
+                  </button>
+                </div>
+              </BentoReveal>
             ))}
           </div>
         </section>
 
         {/* Section 2: 3D Printing Materials */}
         <section className="space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#231F1E]/8">
+          <BentoScrollReveal
+            index={0}
+            className="flex flex-col sm:flex-row sm:items-end justify-between gap-3 pb-4 border-b border-[#231F1E]/8"
+          >
             <div className="space-y-1">
               <h2 className="text-xl font-medium text-[#231F1E]">
                 Đơn giá vật liệu in 3D tại xưởng
@@ -250,62 +261,64 @@ export default function TicketPrices() {
               <span>Tính giá tự động trong Studio</span>
               <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
             </button>
-          </div>
+          </BentoScrollReveal>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-            {MATERIAL_PRICES.map((mat) => (
-              <div
-                key={mat.id}
-                className="rounded-2xl p-6 bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-5">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <h3 className="text-base font-medium text-[#231F1E]">{mat.name}</h3>
-                      <p className="text-xs text-[#5E554A] mt-1">{mat.highlight}</p>
-                    </div>
-                    <span className="font-mono text-xs text-[#7B7266] shrink-0">
-                      {mat.tag}
-                    </span>
-                  </div>
-
-                  <div className="py-4 border-y border-[#231F1E]/8 space-y-1">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-[28px] font-medium leading-none tracking-[-0.02em] font-mono tabular-nums text-[#231F1E]">
-                        {formatVnd(mat.unitPriceVnd)}
+            {MATERIAL_PRICES.map((mat, idx) => (
+              <BentoScrollReveal key={mat.id} index={idx + 1} className="h-full">
+                <div className="h-full rounded-2xl p-6 bg-[#FDFBF7] border border-[#231F1E]/10 hover:border-[#231F1E]/20 hover:shadow-[0_12px_30px_rgba(35,31,30,0.06)] transition-[border-color,box-shadow] duration-200 flex flex-col justify-between gap-6">
+                  <div className="space-y-5">
+                    <div className="flex items-start justify-between gap-3">
+                      <div>
+                        <h3 className="text-base font-medium text-[#231F1E]">{mat.name}</h3>
+                        <p className="text-xs text-[#5E554A] mt-1">{mat.highlight}</p>
+                      </div>
+                      <span className="font-mono text-xs text-[#7B7266] shrink-0">
+                        {mat.tag}
                       </span>
-                      <span className="text-xs text-[#7B7266] font-mono">/ cm³</span>
                     </div>
-                    <p className="text-xs text-[#7B7266] pt-1 font-mono tabular-nums">
-                      Phí chuẩn bị máy: {formatVnd(mat.setupFee)}
-                    </p>
+
+                    <div className="py-4 border-y border-[#231F1E]/8 space-y-1">
+                      <div className="flex items-baseline gap-1.5">
+                        <span className="text-[28px] font-medium leading-none tracking-[-0.02em] font-mono tabular-nums text-[#231F1E]">
+                          {formatVnd(mat.unitPriceVnd)}
+                        </span>
+                        <span className="text-xs text-[#7B7266] font-mono">/ cm³</span>
+                      </div>
+                      <p className="text-xs text-[#7B7266] pt-1 font-mono tabular-nums">
+                        Phí chuẩn bị máy: {formatVnd(mat.setupFee)}
+                      </p>
+                    </div>
+
+                    <ul className="space-y-2.5 text-xs text-[#5E554A]">
+                      {mat.features.map((feat) => (
+                        <li key={feat} className="flex items-center gap-2.5">
+                          <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
+                          <span>{feat}</span>
+                        </li>
+                      ))}
+                    </ul>
                   </div>
 
-                  <ul className="space-y-2.5 text-xs text-[#5E554A]">
-                    {mat.features.map((feat) => (
-                      <li key={feat} className="flex items-center gap-2.5">
-                        <Check className="w-4 h-4 text-[#16A34A] shrink-0" strokeWidth={1.5} />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
+                  <button
+                    type="button"
+                    onClick={() => navigate('/create')}
+                    className="h-10 w-full rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] text-[#231F1E] border border-[#231F1E]/12 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
+                  >
+                    <Box className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
+                    <span>Chọn vật liệu này</span>
+                  </button>
                 </div>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/create')}
-                  className="h-10 w-full rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] text-[#231F1E] border border-[#231F1E]/12 text-sm font-medium inline-flex items-center justify-center gap-2 transition-colors duration-150 cursor-pointer"
-                >
-                  <Box className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
-                  <span>Chọn vật liệu này</span>
-                </button>
-              </div>
+              </BentoScrollReveal>
             ))}
           </div>
         </section>
 
         {/* Quiet Workshop Guarantees Row */}
-        <section className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8 border-t border-[#231F1E]/8">
+        <BentoScrollReveal
+          index={0}
+          className="grid grid-cols-1 md:grid-cols-3 gap-6 pt-8 border-t border-[#231F1E]/8"
+        >
           <div className="flex items-start gap-3">
             <ShieldCheck className="w-4 h-4 text-[#5E554A] mt-0.5 shrink-0" strokeWidth={1.5} />
             <div className="space-y-1">
@@ -335,7 +348,7 @@ export default function TicketPrices() {
               </p>
             </div>
           </div>
-        </section>
+        </BentoScrollReveal>
       </div>
 
       {isTopUpOpen && (

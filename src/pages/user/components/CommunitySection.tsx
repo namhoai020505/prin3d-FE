@@ -11,6 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { COMMUNITY_FILTERS, type FaceCount } from '../../../constants/models';
+import { BentoScrollReveal } from '../../../components/bento/BentoPrimitives';
 
 import chibiMechImg from '../../../assets/community/chibi-mech.jpg';
 import scifiHelmetImg from '../../../assets/community/scifi-helmet.jpg';
@@ -258,7 +259,10 @@ export default function CommunitySection() {
     <section id="community-showcase" className="w-full bg-[#F6F3EE]">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 py-16 lg:py-24">
         {/* Header & Controls */}
-        <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#231F1E]/8">
+        <BentoScrollReveal
+          index={0}
+          className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-6 border-b border-[#231F1E]/8"
+        >
           <div className="space-y-2">
             <p className="font-mono text-xs text-[#7B7266] tabular-nums">
               Thư viện mẫu đã in thử
@@ -302,10 +306,10 @@ export default function CommunitySection() {
               <span>Đăng mô hình</span>
             </button>
           </div>
-        </div>
+        </BentoScrollReveal>
 
         {/* Category Tabs — Quiet flat underline, no double pill + underline */}
-        <div className="flex items-center gap-2 py-4 overflow-x-auto no-scrollbar">
+        <BentoScrollReveal index={1} className="flex items-center gap-2 py-4 overflow-x-auto no-scrollbar">
           {COMMUNITY_FILTERS.map((filter) => {
             const isActive = activeFilter === filter;
             return (
@@ -323,50 +327,51 @@ export default function CommunitySection() {
               </button>
             );
           })}
-        </div>
+        </BentoScrollReveal>
 
         {/* 4-Column Real Studio 3D Gallery */}
         {filteredItems.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 mt-4">
-            {filteredItems.map((item) => (
-              <article
-                key={item.id}
-                onClick={() => {
-                  setDownloadNotice(null);
-                  setShowWireframeOverlay(false);
-                  setSelectedItem(item);
-                }}
-                className="group rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 hover:border-[#231F1E]/20 overflow-hidden flex flex-col cursor-pointer transition-colors duration-150"
-              >
-                <div className="relative aspect-[3/4] w-full bg-[#ECE5DB] overflow-hidden">
-                  <img
-                    src={item.imageUrl}
-                    alt={item.title}
-                    loading="lazy"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-
-                <div className="p-4 flex flex-col gap-2">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-[#231F1E] group-hover:text-[#B83B2A] transition-colors duration-150 truncate">
-                      {item.title}
-                    </h3>
-                    <span className="font-mono text-xs text-[#7B7266] tabular-nums shrink-0">
-                      {item.faceCount}
-                    </span>
+            {filteredItems.map((item, idx) => (
+              <BentoScrollReveal key={item.id} index={idx % 4} className="h-full">
+                <article
+                  onClick={() => {
+                    setDownloadNotice(null);
+                    setShowWireframeOverlay(false);
+                    setSelectedItem(item);
+                  }}
+                  className="group h-full rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 hover:border-[#231F1E]/20 hover:shadow-[0_12px_30px_rgba(35,31,30,0.07)] overflow-hidden flex flex-col cursor-pointer transition-[border-color,box-shadow] duration-200"
+                >
+                  <div className="relative aspect-[3/4] w-full bg-[#ECE5DB] overflow-hidden">
+                    <img
+                      src={item.imageUrl}
+                      alt={item.title}
+                      loading="lazy"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+                    />
                   </div>
 
-                  <p className="text-xs text-[#5E554A] line-clamp-1">
-                    {item.subtitle}
-                  </p>
+                  <div className="p-4 flex flex-col gap-2">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-sm font-medium text-[#231F1E] group-hover:text-[#B83B2A] transition-colors duration-150 truncate">
+                        {item.title}
+                      </h3>
+                      <span className="font-mono text-xs text-[#7B7266] tabular-nums shrink-0">
+                        {item.faceCount}
+                      </span>
+                    </div>
 
-                  <div className="pt-2 mt-1 border-t border-[#231F1E]/8 flex items-center justify-between text-xs text-[#7B7266]">
-                    <span className="truncate">@{item.author}</span>
-                    <span className="font-mono text-[11px] tabular-nums">{item.tag}</span>
+                    <p className="text-xs text-[#5E554A] line-clamp-1">
+                      {item.subtitle}
+                    </p>
+
+                    <div className="pt-2 mt-1 border-t border-[#231F1E]/8 flex items-center justify-between text-xs text-[#7B7266]">
+                      <span className="truncate">@{item.author}</span>
+                      <span className="font-mono text-[11px] tabular-nums">{item.tag}</span>
+                    </div>
                   </div>
-                </div>
-              </article>
+                </article>
+              </BentoScrollReveal>
             ))}
           </div>
         ) : (

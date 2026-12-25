@@ -1,6 +1,7 @@
 import React from 'react';
 import { Upload, Sliders, Truck, ArrowRight } from 'lucide-react';
 import { useVTNavigate as useNavigate } from '../../hooks/useVTNavigate';
+import { BentoScrollReveal } from '../bento/BentoPrimitives';
 
 const WORKFLOW_STEPS = [
   {
@@ -33,7 +34,10 @@ export const ScrollStory: React.FC = () => {
     <section className="w-full bg-[#F6F3EE] border-b border-[#231F1E]/8">
       <div className="max-w-[1440px] mx-auto px-6 sm:px-8 py-16 lg:py-24">
         {/* Section Header — Left aligned, calm hierarchy, no sparkle pill */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
+        <BentoScrollReveal
+          index={0}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
+        >
           <div className="max-w-xl space-y-2">
             <p className="font-mono text-xs text-[#7B7266] tabular-nums">
               Quy trình xưởng in 3D
@@ -51,43 +55,42 @@ export const ScrollStory: React.FC = () => {
             <span>Mở Studio 3D</span>
             <ArrowRight className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
           </button>
-        </div>
+        </BentoScrollReveal>
 
         {/* 3-Step Horizontal Cards — Equal padding, aligned columns, quiet chrome */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-          {WORKFLOW_STEPS.map((step) => {
+          {WORKFLOW_STEPS.map((step, idx) => {
             const Icon = step.icon;
             return (
-              <div
-                key={step.num}
-                className="rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 p-6 flex flex-col justify-between gap-6"
-              >
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="w-10 h-10 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A]">
-                      <Icon className="w-4 h-4" strokeWidth={1.5} />
+              <BentoScrollReveal key={step.num} index={idx + 1} className="h-full">
+                <div className="h-full rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/8 p-6 flex flex-col justify-between gap-6 hover:border-[#231F1E]/16 hover:shadow-[0_12px_30px_rgba(35,31,30,0.06)] transition-[border-color,box-shadow] duration-200">
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="w-10 h-10 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A]">
+                        <Icon className="w-4 h-4" strokeWidth={1.5} />
+                      </div>
+                      <span className="font-mono text-xs text-[#7B7266] tabular-nums">
+                        Bước {step.num}
+                      </span>
                     </div>
+
+                    <div className="space-y-2">
+                      <h3 className="text-base font-medium text-[#231F1E]">
+                        {step.title}
+                      </h3>
+                      <p className="text-sm text-[#5E554A] leading-relaxed">
+                        {step.desc}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="pt-4 border-t border-[#231F1E]/8">
                     <span className="font-mono text-xs text-[#7B7266] tabular-nums">
-                      Bước {step.num}
+                      {step.meta}
                     </span>
                   </div>
-
-                  <div className="space-y-2">
-                    <h3 className="text-base font-medium text-[#231F1E]">
-                      {step.title}
-                    </h3>
-                    <p className="text-sm text-[#5E554A] leading-relaxed">
-                      {step.desc}
-                    </p>
-                  </div>
                 </div>
-
-                <div className="pt-4 border-t border-[#231F1E]/8">
-                  <span className="font-mono text-xs text-[#7B7266] tabular-nums">
-                    {step.meta}
-                  </span>
-                </div>
-              </div>
+              </BentoScrollReveal>
             );
           })}
         </div>
