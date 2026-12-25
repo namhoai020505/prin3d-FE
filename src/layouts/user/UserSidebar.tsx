@@ -158,20 +158,20 @@ export default function UserSidebar() {
       <aside
         data-choreo="sidebar"
         style={{ viewTransitionName: 'app-sidebar' }}
-        className="app-sidebar fixed left-0 top-0 bottom-0 w-[64px] md:w-[72px] bg-[#FFFFFF] border-r border-[#E2D9D0] flex flex-col items-center justify-between pt-3.5 pb-4 md:pb-5 z-[60] select-none shadow-[2px_0_12px_rgba(0,0,0,0.03)] overflow-visible transition-colors duration-300"
+        className="app-sidebar fixed left-0 top-0 bottom-0 w-[64px] md:w-[72px] bg-[#FDFBF7] border-r border-[#231F1E]/8 flex flex-col items-center justify-between pt-4 pb-5 z-[60] select-none overflow-visible transition-colors duration-200"
       >
         {/* Top: LOGOTheBoy & User Profile */}
         <div className="flex flex-col items-center w-full gap-3">
           {/* LOGOTheBoy */}
           <div
             onClick={() => handleNavClick('/')}
-            className="relative w-10 h-10 rounded-xl cursor-pointer hover:scale-105 transition-all flex items-center justify-center group"
+            className="relative w-10 h-10 rounded-lg cursor-pointer hover:bg-[#EFE9DF] transition-colors duration-150 flex items-center justify-center"
             title="Idea2Model - Về trang chủ"
           >
             <img
               src={logoTheBoy}
               alt="Idea2Model Logo"
-              className="w-8 h-8 object-contain rounded-lg filter group-hover:brightness-105 transition-all"
+              className="w-8 h-8 object-contain rounded-md"
             />
           </div>
 
@@ -180,19 +180,19 @@ export default function UserSidebar() {
             <button
               type="button"
               onClick={handleProfileClick}
-              className={`w-9 h-9 rounded-xl border flex items-center justify-center transition-all shadow-sm cursor-pointer group ${
+              className={`w-9 h-9 rounded-lg border flex items-center justify-center transition-colors duration-150 cursor-pointer ${
                 isLoggedIn
-                  ? 'border-[#B83B2A]/30 bg-[#FDF2F0] text-[#B83B2A] hover:bg-[#fce9e6]'
-                  : 'border-[#E2D9D0] bg-[#FFFFFF] hover:bg-[#EFEAE2] text-[#7A706C] hover:text-[#231F1E]'
+                  ? 'border-[#B83B2A]/25 bg-[#FDF2F0] text-[#B83B2A] hover:bg-[#F9E4E0]'
+                  : 'border-[#231F1E]/12 bg-[#FDFBF7] hover:bg-[#EFE9DF] text-[#5E554A] hover:text-[#231F1E]'
               }`}
               title={isLoggedIn ? `Tài khoản: ${fullName || 'Người dùng'}` : 'Đăng nhập / Đăng ký'}
             >
               {isLoggedIn ? (
-                <span className="text-xs font-bold uppercase text-[#B83B2A]">
+                <span className="text-xs font-semibold uppercase text-[#B83B2A]">
                   {(fullName || 'U').slice(0, 1)}
                 </span>
               ) : (
-                <UserIcon className="w-4 h-4 stroke-[2] group-hover:scale-110 transition-transform" />
+                <UserIcon className="w-4 h-4" strokeWidth={1.5} />
               )}
             </button>
 
@@ -304,18 +304,18 @@ export default function UserSidebar() {
                   <button
                     type="button"
                     onClick={() => handleNavClick(item.path)}
-                    className={`relative w-10 h-10 rounded-xl flex items-center justify-center transition-all cursor-pointer ${
+                    className={`relative w-9 h-9 rounded-lg flex items-center justify-center transition-colors duration-150 cursor-pointer ${
                       item.isActive
-                        ? 'bg-[#FDF2F0] text-[#B83B2A] border border-[#B83B2A]/30 shadow-sm before:absolute before:left-[-8px] before:top-2 before:bottom-2 before:w-[3px] before:bg-[#B83B2A] before:rounded-r-full'
-                        : 'text-[#7A706C] hover:text-[#231F1E] hover:bg-[#EFEAE2] border border-transparent'
+                        ? 'bg-[#FDF2F0] text-[#B83B2A] border border-[#B83B2A]/25 before:absolute before:left-[-10px] before:top-2 before:bottom-2 before:w-[3px] before:bg-[#B83B2A] before:rounded-r-full'
+                        : 'text-[#5E554A] hover:text-[#231F1E] hover:bg-[#EFE9DF] border border-transparent'
                     }`}
                     aria-label={item.label}
                   >
-                    <Icon className="w-4 h-4 stroke-[2]" />
+                    <Icon className="w-4 h-4" strokeWidth={1.5} />
                   </button>
 
                   {/* Tooltip on right */}
-                  <div className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-[#231F1E] text-white text-xs rounded-lg whitespace-nowrap shadow-md z-[70] transition-all duration-150 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 font-medium">
+                  <div className="pointer-events-none absolute left-full ml-3 px-2.5 py-1 bg-[#231F1E] text-[#FDFBF7] text-xs rounded-md whitespace-nowrap shadow-sm z-[70] transition-[opacity,transform] duration-150 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 font-medium">
                     {item.label}
                   </div>
                 </div>
