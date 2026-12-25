@@ -8,14 +8,16 @@ import {
 } from 'react';
 import { useVTNavigate as useNavigate } from '../../../hooks/useVTNavigate';
 import {
-  Sparkles,
+  ArrowRight,
   Box,
-  Plus,
+  Check,
   ChevronDown,
+  Copy,
+  Layers,
+  Menu,
+  Plus,
   Settings,
   X,
-  Check,
-  Layers,
 } from 'lucide-react';
 import {
   AI_MODELS,
@@ -26,8 +28,11 @@ import {
   type ModelPreset,
 } from '../../../constants/models';
 import { getAccessToken } from '../../../lib/auth';
-import { useParallax } from '../../../hooks/useParallax';
-import TiltCard from '../../../components/ui/TiltCard';
+import { BentoReveal } from '../../../components/bento/BentoPrimitives';
+import HeroCharacterCanvas from './HeroCharacterCanvas';
+import heroStarryBg from '../../../assets/images/hero-starry-bg.jpg';
+
+const VIDEO_SRC = '/videos/hero_character.mp4';
 
 interface DetailOption {
   label: string;
@@ -37,60 +42,13 @@ interface DetailOption {
 
 const DETAIL_OPTIONS: DetailOption[] = [
   { label: 'Chi tiết cao', faceCount: '1.5M', desc: 'Lưới đa giác dày, tối ưu in 3D SLA/FDM' },
-  { label: 'Siêu chi tiết', faceCount: '1M', desc: 'Cân bằng hoàn hảo bề mặt và tốc độ' },
-  { label: 'Chi tiết chuẩn', faceCount: '500k', desc: 'Phù hợp dựng cảnh & kiểm duyệt nhanh' },
-  { label: 'Tối ưu Game', faceCount: '50k', desc: 'Lưới nhẹ chuẩn thời gian thực' },
+  { label: 'Siêu chi tiết', faceCount: '1M', desc: 'Cân bằng độ mịn bề mặt và tốc độ' },
+  { label: 'Chi tiết chuẩn', faceCount: '500k', desc: 'Phù hợp dựng cảnh và kiểm duyệt nhanh' },
+  { label: 'Tối ưu game', faceCount: '50k', desc: 'Lưới nhẹ cho hiển thị thời gian thực' },
 ];
-
-// Custom useTypewriter hook (speed default 32ms, startDelay default 450ms)
-function useTypewriter(text: string, speed = 32, startDelay = 450) {
-  const [index, setIndex] = useState(0);
-  const [started, setStarted] = useState(false);
-
-  useEffect(() => {
-    const startTimer = window.setTimeout(() => {
-      setStarted(true);
-    }, startDelay);
-    return () => window.clearTimeout(startTimer);
-  }, [startDelay]);
-
-  useEffect(() => {
-    if (!started) return;
-    if (index >= text.length) return;
-
-    const interval = window.setInterval(() => {
-      setIndex((prev) => {
-        if (prev >= text.length) {
-          window.clearInterval(interval);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, speed);
-
-    return () => window.clearInterval(interval);
-  }, [started, index, text, speed]);
-
-  return {
-    displayed: text.slice(0, index),
-    done: index >= text.length,
-  };
-}
-
-const TYPEWRITER_COPY =
-  'Biến ảnh chụp và bản phác thảo 2D thành mô hình 3D sắc nét, sẵn sàng xuất file STL/OBJ và đặt in 3D thực tế.';
-
-const PILL_ACTIONS = [
-  { label: 'Tạo 3D từ ảnh 2D', action: 'studio' },
-  { label: 'Thử mẫu 3D có sẵn', action: 'preset' },
-  { label: 'Đặt in 3D SLA / FDM', action: 'studio' },
-  { label: 'Thư viện cộng đồng 3D', action: 'community' },
-] as const;
 
 export default function HeroCreateSection() {
   const navigate = useNavigate();
-  const layer1Offset = useParallax({ speed: -0.1, maxOffset: 40 });
-  const layer2Offset = useParallax({ speed: 0.05, maxOffset: 25 });
   const isLoggedIn = Boolean(getAccessToken());
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -98,12 +56,9 @@ export default function HeroCreateSection() {
   const [isDragging, setIsDragging] = useState(false);
   const [presetCycleIdx, setPresetCycleIdx] = useState(0);
 
-  // Navbar & Pill states
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [pillsVisible, setPillsVisible] = useState(false);
   const [copiedEmail, setCopiedEmail] = useState(false);
 
-  // Dropdown states
   const [detailLevel, setDetailLevel] = useState<string>(DETAIL_LEVELS[0]);
   const [selectedFaceCount, setSelectedFaceCount] = useState<FaceCount>(FACE_COUNTS[0]);
   const [modelName, setModelName] = useState<string>(AI_MODELS[0].name);
@@ -113,17 +68,6 @@ export default function HeroCreateSection() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const toolbarRef = useRef<HTMLDivElement>(null);
 
-  const { displayed, done } = useTypewriter(TYPEWRITER_COPY, 28, 400);
-
-  // Reveal action pill buttons 400ms after page load
-  useEffect(() => {
-    const timer = window.setTimeout(() => {
-      setPillsVisible(true);
-    }, 400);
-    return () => window.clearTimeout(timer);
-  }, []);
-
-  // Close dropdowns when clicking outside
   useEffect(() => {
     const handleClickOutside = (event: globalThis.MouseEvent) => {
       if (toolbarRef.current && !toolbarRef.current.contains(event.target as Node)) {
@@ -214,503 +158,399 @@ export default function HeroCreateSection() {
     }
   };
 
-  const handlePillAction = (action: 'studio' | 'preset' | 'community') => {
-    if (action === 'studio') {
-      handleStartGeneration();
-    } else if (action === 'preset') {
-      handleQuickDemoPrefill();
-    } else {
-      scrollToCommunity();
-    }
-  };
-
   return (
-    <section className="relative z-[1] w-full min-h-screen flex flex-col justify-between px-5 sm:px-8 md:px-10 pt-4 pb-8 overflow-visible">
-      {/* TOP NAVBAR (z-index: 10) — Synchronized with THE BOYS · Idea2Model */}
-      <header className="relative z-10 w-full flex items-center justify-between py-2 sm:py-3">
-        {/* Logo (left) */}
-        <div
-          onClick={() => navigate('/')}
-          className="flex items-center gap-2.5 cursor-pointer"
-        >
-          <span
-            className="text-[20px] sm:text-[24px] font-bold tracking-tight text-white"
-            style={{ fontFamily: 'var(--font-heading)' }}
+    <section className="relative w-full bg-[#F6F3EE] border-b border-[#231F1E]/8">
+      <div className="w-full max-w-[1440px] mx-auto px-6 sm:px-8 flex flex-col min-h-[calc(100vh-16px)]">
+        {/* Quiet Top Navigation — High contrast espresso ink on warm cream */}
+        <BentoReveal index={0}>
+          <header className="h-16 flex items-center justify-between gap-6 border-b border-[#231F1E]/8">
+          <button
+            type="button"
+            onClick={() => navigate('/')}
+            className="flex items-center gap-3 text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B83B2A] rounded-lg"
           >
-            THE BOYS®
-          </span>
-          <span
-            className="text-[22px] sm:text-[26px] text-white select-none"
-            style={{ letterSpacing: '-0.02em' }}
-            aria-hidden="true"
-          >
-            ✳︎
-          </span>
-          <span className="hidden sm:inline-block text-[11px] font-mono-mesh uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-white/12 border border-white/20 text-zinc-200">
-            Idea2Model 3D
-          </span>
-        </div>
+            <span className="text-[17px] font-semibold tracking-[-0.015em] text-[#231F1E]">
+              THE BOYS
+            </span>
+            <span className="hidden sm:inline-block font-mono text-xs text-[#7B7266] tabular-nums">
+              Idea2Model 3D
+            </span>
+          </button>
 
-        {/* Desktop nav links: 3 links cleanly spaced with whitespace-nowrap */}
-        <nav className="hidden md:flex items-center text-[15px] lg:text-[17px] font-medium text-white whitespace-nowrap">
-          {[
-            { label: 'Studio 3D', onClick: handleStartGeneration },
+          <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[#5E554A]">
+            <button
+              type="button"
+              onClick={handleStartGeneration}
+              className="hover:text-[#231F1E] transition-colors duration-150 cursor-pointer"
+            >
+              Studio 3D
+            </button>
+            <button
+              type="button"
+              onClick={scrollToCommunity}
+              className="hover:text-[#231F1E] transition-colors duration-150 cursor-pointer"
+            >
+              Thư viện mẫu
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/ticket-prices')}
+              className="hover:text-[#231F1E] transition-colors duration-150 cursor-pointer"
+            >
+              Bảng giá in
+            </button>
+          </nav>
 
-            { label: 'Thư viện mẫu', onClick: scrollToCommunity },
-            { label: 'Bảng giá in', onClick: () => navigate('/ticket-prices') },
-          ].map((item, idx, arr) => (
-            <span key={item.label} className="inline-flex items-center">
+          <div className="hidden md:flex items-center gap-4">
+            {!isLoggedIn && (
               <button
                 type="button"
-                onClick={item.onClick}
-                className="hover:opacity-65 transition-opacity cursor-pointer"
+                onClick={handleGoToLogin}
+                className="text-sm font-medium text-[#5E554A] hover:text-[#231F1E] transition-colors duration-150 cursor-pointer"
+              >
+                Đăng nhập
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={handleStartGeneration}
+              className="h-9 px-4 rounded-lg bg-[#231F1E] hover:bg-[#3A3330] text-[#FDFBF7] text-sm font-medium inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.98] cursor-pointer"
+            >
+              <span>Mở Studio 3D</span>
+            </button>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((prev) => !prev)}
+            aria-label="Mở menu điều hướng"
+            className="md:hidden h-9 w-9 rounded-lg border border-[#231F1E]/10 bg-[#FDFBF7] flex items-center justify-center text-[#231F1E] cursor-pointer"
+          >
+            {mobileMenuOpen ? (
+              <X className="w-4 h-4" strokeWidth={1.5} />
+            ) : (
+              <Menu className="w-4 h-4" strokeWidth={1.5} />
+            )}
+          </button>
+          </header>
+        </BentoReveal>
+
+        {/* Mobile navigation drawer */}
+        {mobileMenuOpen && (
+          <div className="md:hidden py-4 border-b border-[#231F1E]/8 flex flex-col gap-2 bg-[#F6F3EE]">
+            {[
+              { label: 'Studio 3D', action: handleStartGeneration },
+              { label: 'Thư viện mẫu', action: scrollToCommunity },
+              { label: 'Bảng giá in', action: () => navigate('/ticket-prices') },
+              { label: 'Đơn hàng', action: () => navigate('/my-bookings') },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  item.action();
+                }}
+                className="h-10 px-3 rounded-lg text-left text-sm font-medium text-[#231F1E] hover:bg-[#EFE9DF] transition-colors cursor-pointer"
               >
                 {item.label}
               </button>
-              {idx < arr.length - 1 && <span className="mr-2.5 text-white/50">,</span>}
-            </span>
-          ))}
-        </nav>
-
-        {/* Desktop CTA (right, hidden below md) */}
-        <div className="hidden md:flex items-center gap-3">
-          <button
-            type="button"
-            onClick={handleStartGeneration}
-            className="text-[16px] lg:text-[18px] font-semibold text-white underline underline-offset-4 hover:opacity-65 transition-opacity cursor-pointer"
-          >
-            Mở Studio 3D
-          </button>
-          {!isLoggedIn && (
-            <button
-              type="button"
-              onClick={handleGoToLogin}
-              className="liquid-glass inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-semibold text-white/90 hover:text-white hover:border-white/40 transition-all cursor-pointer shadow-sm ml-1"
-            >
-              <span>Đăng nhập</span>
-            </button>
-          )}
-        </div>
-
-        {/* Mobile hamburger (visible below md) */}
-        <button
-          type="button"
-          onClick={() => setMobileMenuOpen((prev) => !prev)}
-          aria-label="Mở menu điều hướng"
-          className="md:hidden relative z-20 flex flex-col justify-center items-center gap-[5px] p-2 cursor-pointer"
-        >
-          <span
-            className={`w-6 h-[2px] bg-white transition-all duration-300 ${
-              mobileMenuOpen ? 'rotate-45 translate-y-[7px]' : ''
-            }`}
-          />
-          <span
-            className={`w-6 h-[2px] bg-white transition-all duration-300 ${
-              mobileMenuOpen ? 'opacity-0' : 'opacity-100'
-            }`}
-          />
-          <span
-            className={`w-6 h-[2px] bg-white transition-all duration-300 ${
-              mobileMenuOpen ? '-rotate-45 -translate-y-[7px]' : ''
-            }`}
-          />
-        </button>
-      </header>
-
-      {/* Mobile overlay (z-index: 9) */}
-      <div
-        className={`fixed inset-0 z-[9] bg-[#0e0e12]/95 backdrop-blur-xl flex flex-col justify-center items-start px-8 gap-7 md:hidden transition-opacity duration-300 ${
-          mobileMenuOpen
-            ? 'opacity-100 pointer-events-auto'
-            : 'opacity-0 pointer-events-none'
-        }`}
-      >
-        {[
-          { label: 'Studio 3D', action: handleStartGeneration },
-          { label: 'In 3D SLA/FDM', action: handleStartGeneration },
-          { label: 'Thư viện mẫu', action: scrollToCommunity },
-          { label: 'Đơn hàng', action: () => navigate('/my-bookings') },
-        ].map((item) => (
-          <button
-            key={item.label}
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              item.action();
-            }}
-            className="text-[28px] font-medium text-white hover:opacity-60 transition-opacity cursor-pointer"
-          >
-            {item.label}
-          </button>
-        ))}
-        <button
-          type="button"
-          onClick={() => {
-            setMobileMenuOpen(false);
-            handleStartGeneration();
-          }}
-          className="text-[28px] font-semibold text-white underline underline-offset-4 hover:opacity-60 transition-opacity cursor-pointer"
-        >
-          Mở Studio 3D
-        </button>
-        {!isLoggedIn && (
-          <button
-            type="button"
-            onClick={() => {
-              setMobileMenuOpen(false);
-              handleGoToLogin();
-            }}
-            className="text-[28px] font-medium text-[#B83B2A] hover:text-[#9E2F20] transition-opacity cursor-pointer"
-          >
-            Đăng nhập
-          </button>
-        )}
-      </div>
-
-      {/* LEFT-ALIGNED HERO STACK:
-          Positioned on the left column so the 3D character on the right (70% center) is 100% unobstructed */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto my-auto py-4">
-        <div className="w-full max-w-[656px] mr-auto flex flex-col items-start gap-5">
-          {/* Layer 1 & 2: Parallax Ambient Flare + Bold Display Headline */}
-          <div
-            style={{ transform: `translateY(${layer1Offset}px)` }}
-            className="pointer-events-none absolute -left-20 -top-10 w-96 h-96 rounded-full bg-[#B83B2A]/[0.02] -z-10"
-            aria-hidden="true"
-          />
-          <div className="w-full">
-            <div
-              className="pointer-events-none select-none mb-2.5 transition-transform duration-150"
-              style={{
-                fontSize: 'clamp(32px, 4.5vw, 56px)',
-                fontWeight: 900,
-                lineHeight: 1.1,
-                transform: `translateY(${layer2Offset}px)`,
-                color: '#231F1E',
-              }}
-            >
-              Biến Ảnh 2D Thành <span className="text-[#B83B2A]">Mô Hình 3D</span>
-            </div>
-
-            <p
-              className="text-[#7A706C] font-normal"
-              style={{
-                fontSize: 'clamp(17px, 2.2vw, 20px)',
-                lineHeight: 1.4,
-                minHeight: '60px',
-              }}
-            >
-              {displayed}
-              {!done && (
-                <span className="inline-block w-[2px] h-[1.1em] bg-[#B83B2A] align-middle ml-[2px] animate-cursor-blink" />
-              )}
-            </p>
-          </div>
-
-          {/* 2. THE BOYS 3D UPLOAD CONSOLE */}
-          <div className="w-full">
-            {/* Tạo nhanh Header */}
-            <div className="flex items-center justify-end mb-2.5">
+            ))}
+            {!isLoggedIn && (
               <button
                 type="button"
-                onClick={handleStartGeneration}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 h-[32px] rounded-full bg-[#FFFFFF] hover:bg-[#EFEAE2] text-[#231F1E] border border-[#E2D9D0] text-xs font-semibold transition-all duration-200 shadow-xs cursor-pointer shrink-0"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#B83B2A]" />
-                <span>Tạo nhanh</span>
-              </button>
-            </div>
-
-            <input
-              type="file"
-              ref={fileInputRef}
-              onChange={handleFileChange}
-              accept="image/png,image/jpeg,image/webp,image/*"
-              className="hidden"
-            />
-
-            {/* Light Wabi-Sabi Console Shell */}
-            <TiltCard
-              maxTilt={3}
-              perspective={1000}
-              scale={1.008}
-              className={`relative w-full rounded-[22px] p-3.5 sm:p-4 bg-[#FFFFFF] border transition-all duration-300 shadow-[0_12px_40px_rgba(35,31,30,0.06)] ${
-                isDragging
-                  ? 'border-[#B83B2A] bg-[#FDF2F0]'
-                  : 'border-[#E2D9D0] hover:border-[#B83B2A]/40'
-              }`}
-            >
-              {/* Interactive Upload Area */}
-              <div
-                onClick={() => fileInputRef.current?.click()}
-                onDragOver={(e) => {
-                  e.preventDefault();
-                  setIsDragging(true);
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  handleGoToLogin();
                 }}
-                onDragLeave={() => setIsDragging(false)}
-                onDrop={handleDrop}
-                className={`relative z-10 w-full rounded-[14px] border border-dashed transition-all duration-300 px-5 py-6 sm:py-7 flex flex-col items-center justify-center cursor-pointer min-h-[148px] ${
-                  isDragging
-                    ? 'border-[#B83B2A] bg-[#FDF2F0]'
-                    : 'border-[#E2D9D0] hover:border-[#B83B2A]/40 bg-[#F6F3EE] hover:bg-[#EFEAE2]/60'
-                }`}
-                style={{ transform: 'translateZ(14px)' }}
+                className="h-10 px-3 rounded-lg text-left text-sm font-medium text-[#B83B2A] hover:bg-[#EFE9DF] transition-colors cursor-pointer"
               >
-                {previewUrl ? (
-                  <div className="relative group/preview flex flex-col items-center">
-                    <div className="relative rounded-xl overflow-hidden border border-[#E2D9D0] bg-[#FFFFFF] shadow-sm p-1.5">
-                      <img
-                        src={previewUrl}
-                        alt="Bản xem trước"
-                        className="max-h-24 rounded-lg object-contain"
-                      />
+                Đăng nhập
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Asymmetric Split Hero Body */}
+        <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center py-8 lg:py-12">
+          {/* Left Column: Headline + Upload Console (6 cols) */}
+          <div className="lg:col-span-6 flex flex-col items-start gap-6">
+            <BentoReveal index={1} className="space-y-4 max-w-xl">
+              <h1 className="text-[36px] sm:text-[48px] lg:text-[56px] font-medium leading-[1.06] tracking-[-0.025em] text-[#231F1E]">
+                Biến ảnh 2D thành{' '}
+                <span className="text-[#B83B2A]">mô hình 3D</span> sẵn sàng in
+              </h1>
+              <p className="text-base sm:text-lg leading-relaxed text-[#5E554A] max-w-[34rem]">
+                Tải ảnh chụp hoặc bản phác thảo để dựng khối 3D kín nước, xuất file STL/GLB và đặt in Resin SLA hoặc nhựa FDM giao tận tay
+              </p>
+            </BentoReveal>
+
+            {/* Interactive 2D-to-3D Upload Console */}
+            <BentoReveal index={2} className="w-full max-w-[580px]">
+              <input
+                type="file"
+                ref={fileInputRef}
+                onChange={handleFileChange}
+                accept="image/png,image/jpeg,image/webp,image/*"
+                className="hidden"
+              />
+
+              <div
+                className={`w-full rounded-2xl p-4 bg-[#FDFBF7] border transition-colors duration-150 shadow-[0_8px_24px_rgba(35,31,30,0.06)] ${
+                  isDragging ? 'border-[#B83B2A] bg-[#FDF6F4]' : 'border-[#231F1E]/10'
+                }`}
+              >
+                {/* Dropzone (nested radius: 16 - 4 = 12px -> rounded-xl) */}
+                <div
+                  onClick={() => fileInputRef.current?.click()}
+                  onDragOver={(e) => {
+                    e.preventDefault();
+                    setIsDragging(true);
+                  }}
+                  onDragLeave={() => setIsDragging(false)}
+                  onDrop={handleDrop}
+                  className={`w-full rounded-xl border border-dashed px-6 py-8 flex flex-col items-center justify-center cursor-pointer min-h-[160px] transition-colors duration-150 ${
+                    isDragging
+                      ? 'border-[#B83B2A] bg-[#FBF1EE]'
+                      : 'border-[#231F1E]/15 bg-[#F6F3EE]/70 hover:bg-[#EFE9DF]/70'
+                  }`}
+                >
+                  {previewUrl ? (
+                    <div className="relative flex flex-col items-center">
+                      <div className="relative rounded-lg overflow-hidden border border-[#231F1E]/10 bg-[#FDFBF7] p-1.5">
+                        <img
+                          src={previewUrl}
+                          alt="Ảnh mẫu đã chọn"
+                          className="max-h-24 rounded object-contain"
+                        />
+                        <button
+                          type="button"
+                          onClick={handleRemoveFile}
+                          className="absolute -top-2 -right-2 w-6 h-6 bg-[#FDFBF7] hover:bg-[#B83B2A] text-[#5E554A] hover:text-white border border-[#231F1E]/15 rounded-full flex items-center justify-center transition-colors duration-150 cursor-pointer"
+                          title="Xóa ảnh"
+                          aria-label="Xóa ảnh"
+                        >
+                          <X className="w-3.5 h-3.5" strokeWidth={1.5} />
+                        </button>
+                      </div>
+                      <div className="mt-3 flex items-center gap-2 text-xs text-[#231F1E]">
+                        <span className="font-mono text-[#7B7266] tabular-nums">
+                          {selectedFaceCount}
+                        </span>
+                        <span className="font-medium truncate max-w-[220px]">
+                          {selectedFile?.name || selectedPresetTitle || 'Mẫu ảnh đã chọn'}
+                        </span>
+                        <span className="text-[#7B7266]">· Nhấp để đổi</span>
+                      </div>
+                    </div>
+                  ) : (
+                    <>
+                      <div className="relative flex items-center justify-center">
+                        <div className="w-11 h-11 rounded-lg bg-[#EFE9DF] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A]">
+                          <Box className="w-5 h-5" strokeWidth={1.5} />
+                        </div>
+                        <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#B83B2A] flex items-center justify-center text-white">
+                          <Plus className="w-2.5 h-2.5" strokeWidth={2.2} />
+                        </span>
+                      </div>
+                      <p className="mt-3 text-sm font-medium text-[#231F1E] text-center">
+                        Kéo thả ảnh hoặc{' '}
+                        <span className="text-[#B83B2A] underline underline-offset-4">
+                          chọn từ thiết bị
+                        </span>
+                      </p>
+                      <p className="mt-1 font-mono text-xs text-[#7B7266] tabular-nums">
+                        PNG, JPG, WEBP · Tối đa 15 MB
+                      </p>
+                    </>
+                  )}
+                </div>
+
+                {/* Console Toolbar */}
+                <div
+                  ref={toolbarRef}
+                  className="mt-3 pt-3 border-t border-[#231F1E]/8 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap"
+                >
+                  <div className="flex items-center gap-2 flex-wrap">
+                    {/* Resolution Dropdown */}
+                    <div className="relative">
                       <button
                         type="button"
-                        onClick={handleRemoveFile}
-                        className="absolute -top-2 -right-2 w-6 h-6 bg-[#FFFFFF] hover:bg-rose-500 text-[#7A706C] hover:text-white border border-[#E2D9D0] rounded-full flex items-center justify-center shadow-sm transition-transform hover:scale-110 cursor-pointer"
-                        title="Xóa ảnh"
+                        onClick={() => {
+                          setShowDetailDropdown((prev) => !prev);
+                          setShowModelDropdown(false);
+                        }}
+                        className="h-9 px-3 rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] border border-[#231F1E]/10 text-xs font-medium text-[#231F1E] inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
                       >
-                        <X className="w-3.5 h-3.5" />
+                        <Layers className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
+                        <span>{detailLevel}</span>
+                        <span className="font-mono text-[#7B7266] tabular-nums">
+                          {selectedFaceCount}
+                        </span>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#7B7266]" strokeWidth={1.5} />
                       </button>
-                    </div>
-                    <div className="mt-2.5 flex items-center gap-2 text-xs text-[#231F1E] font-medium">
-                      <span className="px-2 py-0.5 rounded-md bg-[#FDF2F0] border border-[#B83B2A]/20 font-mono text-[10.5px] text-[#B83B2A] font-semibold">
-                        {selectedFaceCount}
-                      </span>
-                      <span className="text-[#231F1E] font-semibold">
-                        {selectedFile?.name || selectedPresetTitle || 'Mẫu ảnh đã chọn'}
-                      </span>
-                      <span className="text-[#7A706C]">· Nhấp để đổi</span>
-                    </div>
-                  </div>
-                ) : (
-                  <>
-                    {/* 3D Cube / Upload Icon */}
-                    <div className="relative flex items-center justify-center">
-                      <div className="w-12 h-12 rounded-2xl bg-[#FDF2F0] border border-[#B83B2A]/20 flex items-center justify-center text-[#B83B2A]">
-                        <Box className="w-6 h-6 stroke-[1.8]" />
-                      </div>
-                      <span className="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-[#B83B2A] border border-[#FFFFFF] flex items-center justify-center text-white">
-                        <Plus className="w-2.5 h-2.5 stroke-[3]" />
-                      </span>
-                    </div>
-                    <p className="mt-3 text-xs sm:text-sm font-semibold text-[#231F1E] text-center">
-                      Kéo thả ảnh hoặc <span className="text-[#B83B2A] underline underline-offset-4">chọn từ thiết bị</span>
-                    </p>
-                    <p className="text-[11px] text-[#7A706C] mt-1 font-mono">
-                      PNG, JPG, WEBP · Tối đa 25MB · Nhận diện 3D tức thì
-                    </p>
-                  </>
-                )}
-              </div>
 
-              {/* Integrated Single-Row Console Control Bar */}
-              <div
-                ref={toolbarRef}
-                className="relative z-20 w-full mt-3 pt-2.5 border-t border-[#E2D9D0] flex items-center justify-end gap-2 text-xs flex-wrap sm:flex-nowrap"
-                style={{ transform: 'translateZ(18px)' }}
-              >
-                <div className="flex items-center justify-end gap-2 shrink-0 ml-auto flex-wrap sm:flex-nowrap">
-                  {/* Detail & Mesh Resolution Dropdown */}
-                  <div className="relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowDetailDropdown(!showDetailDropdown);
-                        setShowModelDropdown(false);
-                      }}
-                      className="flex items-center gap-1.5 px-2.5 h-[34px] rounded-[10px] bg-[#FFFFFF] hover:bg-[#EFEAE2] border border-[#E2D9D0] text-[#231F1E] transition-all text-[11.5px] cursor-pointer whitespace-nowrap shadow-xs"
-                    >
-                      <Layers className="w-3.5 h-3.5 text-[#B83B2A] shrink-0" />
-                      <span>{detailLevel}</span>
-                      <span className="px-1.5 py-0.2 rounded bg-[#FDF2F0] text-[#B83B2A] border border-[#B83B2A]/20 font-mono text-[10px] font-semibold">
-                        {selectedFaceCount}
-                      </span>
-                      <ChevronDown className="w-3 h-3 text-[#7A706C] shrink-0" />
-                    </button>
-
-                    {showDetailDropdown && (
-                      <div className="absolute left-0 sm:left-auto sm:right-0 bottom-full mb-2 w-64 bg-[#FFFFFF] border border-[#E2D9D0] rounded-2xl shadow-xl p-1.5 z-50 text-[#231F1E]">
-                        <div className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[#7A706C] border-b border-[#E2D9D0]">
-                          Độ phân giải lưới
-                        </div>
-                        {DETAIL_OPTIONS.map((opt) => {
-                          const isActive =
-                            detailLevel === opt.label && selectedFaceCount === opt.faceCount;
-                          return (
-                            <button
-                              key={opt.faceCount}
-                              type="button"
-                              onClick={() => {
-                                setDetailLevel(opt.label);
-                                setSelectedFaceCount(opt.faceCount);
-                                setShowDetailDropdown(false);
-                              }}
-                              className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
-                                isActive
-                                  ? 'bg-[#FDF2F0] text-[#B83B2A] font-bold'
-                                  : 'text-[#231F1E] hover:bg-[#EFEAE2]'
-                              }`}
-                            >
-                              <div className="flex flex-col">
-                                <span className="font-semibold">{opt.label}</span>
-                                <span className="text-[10px] text-[#7A706C]">{opt.desc}</span>
-                              </div>
-                              <div className="flex items-center gap-1.5">
-                                <span className="px-1.5 py-0.5 rounded bg-[#F6F3EE] border border-[#E2D9D0] font-mono text-[10.5px] text-[#B83B2A]">
-                                  {opt.faceCount}
-                                </span>
-                                {isActive && <Check className="w-3.5 h-3.5 text-[#B83B2A]" />}
-                              </div>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
-
-                  {/* AI Engine Selector Dropdown */}
-                  <div className="relative shrink-0">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setShowModelDropdown(!showModelDropdown);
-                        setShowDetailDropdown(false);
-                      }}
-                      className="flex items-center justify-between gap-1.5 px-2.5 h-[34px] w-[140px] rounded-[10px] bg-[#FFFFFF] hover:bg-[#EFEAE2] border border-[#E2D9D0] text-[#231F1E] transition-all text-[11.5px] cursor-pointer whitespace-nowrap overflow-hidden shadow-xs"
-                    >
-                      <span className="truncate">{modelName}</span>
-                      <ChevronDown className="w-3 h-3 text-[#7A706C] shrink-0" />
-                    </button>
-
-                    {showModelDropdown && (
-                      <div className="absolute left-0 sm:left-auto sm:right-0 bottom-full mb-2 w-64 bg-[#FFFFFF] border border-[#E2D9D0] rounded-2xl shadow-xl p-1.5 z-50 text-[#231F1E]">
-                        <div className="px-2.5 py-1.5 text-[10px] font-mono uppercase tracking-wider text-[#7A706C] border-b border-[#E2D9D0]">
-                          Mô hình AI 3D
-                        </div>
-                        {AI_MODELS.map((model) => {
-                          const isActive = modelName === model.name;
-                          return (
-                            <button
-                              key={model.id}
-                              type="button"
-                              onClick={() => {
-                                setModelName(model.name);
-                                setShowModelDropdown(false);
-                              }}
-                              className={`w-full text-left px-2.5 py-2 rounded-xl text-xs transition-colors flex flex-col gap-0.5 cursor-pointer ${
-                                isActive
-                                  ? 'bg-[#FDF2F0] text-[#B83B2A] font-bold'
-                                  : 'text-[#231F1E] hover:bg-[#EFEAE2]'
-                              }`}
-                            >
-                              <div className="flex items-center justify-between w-full">
-                                <span className="font-semibold">{model.name}</span>
-                                <div className="flex items-center gap-1.5">
-                                  {model.badge && (
-                                    <span className="px-1.5 py-0.2 rounded bg-[#FDF2F0] border border-[#B83B2A]/20 text-[9.5px] font-semibold text-[#B83B2A]">
-                                      {model.badge}
-                                    </span>
-                                  )}
-                                  {isActive && <Check className="w-3.5 h-3.5 text-[#B83B2A]" />}
+                      {showDetailDropdown && (
+                        <div className="absolute left-0 bottom-full mb-2 w-64 bg-[#FDFBF7] border border-[#231F1E]/10 rounded-xl shadow-[0_8px_24px_rgba(35,31,30,0.08)] p-1.5 z-50">
+                          <div className="px-2.5 py-1.5 text-xs text-[#7B7266] border-b border-[#231F1E]/8">
+                            Độ phân giải lưới
+                          </div>
+                          {DETAIL_OPTIONS.map((opt) => {
+                            const isActive =
+                              detailLevel === opt.label && selectedFaceCount === opt.faceCount;
+                            return (
+                              <button
+                                key={opt.faceCount}
+                                type="button"
+                                onClick={() => {
+                                  setDetailLevel(opt.label);
+                                  setSelectedFaceCount(opt.faceCount);
+                                  setShowDetailDropdown(false);
+                                }}
+                                className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex items-center justify-between gap-2 cursor-pointer ${
+                                  isActive
+                                    ? 'bg-[#EFE9DF] text-[#231F1E] font-medium'
+                                    : 'text-[#5E554A] hover:bg-[#F6F3EE] hover:text-[#231F1E]'
+                                }`}
+                              >
+                                <div className="flex flex-col">
+                                  <span className="font-medium text-[#231F1E]">{opt.label}</span>
+                                  <span className="text-[11px] text-[#7B7266]">{opt.desc}</span>
                                 </div>
-                              </div>
-                              <span className="text-[10px] text-[#7A706C] line-clamp-1">
-                                {model.description}
-                              </span>
-                            </button>
-                          );
-                        })}
-                      </div>
-                    )}
+                                <div className="flex items-center gap-1.5 shrink-0">
+                                  <span className="font-mono text-[11px] text-[#5E554A] tabular-nums">
+                                    {opt.faceCount}
+                                  </span>
+                                  {isActive && (
+                                    <Check className="w-3.5 h-3.5 text-[#B83B2A]" strokeWidth={2} />
+                                  )}
+                                </div>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* AI Engine Dropdown */}
+                    <div className="relative">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowModelDropdown((prev) => !prev);
+                          setShowDetailDropdown(false);
+                        }}
+                        className="h-9 px-3 max-w-[164px] rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] border border-[#231F1E]/10 text-xs font-medium text-[#231F1E] inline-flex items-center justify-between gap-2 transition-colors duration-150 cursor-pointer whitespace-nowrap"
+                      >
+                        <span className="truncate">{modelName}</span>
+                        <ChevronDown className="w-3.5 h-3.5 text-[#7B7266] shrink-0" strokeWidth={1.5} />
+                      </button>
+
+                      {showModelDropdown && (
+                        <div className="absolute left-0 bottom-full mb-2 w-64 bg-[#FDFBF7] border border-[#231F1E]/10 rounded-xl shadow-[0_8px_24px_rgba(35,31,30,0.08)] p-1.5 z-50">
+                          <div className="px-2.5 py-1.5 text-xs text-[#7B7266] border-b border-[#231F1E]/8">
+                            Mô hình tạo khối 3D
+                          </div>
+                          {AI_MODELS.map((model) => {
+                            const isActive = modelName === model.name;
+                            return (
+                              <button
+                                key={model.id}
+                                type="button"
+                                onClick={() => {
+                                  setModelName(model.name);
+                                  setShowModelDropdown(false);
+                                }}
+                                className={`w-full text-left px-2.5 py-2 rounded-lg text-xs transition-colors flex flex-col gap-0.5 cursor-pointer ${
+                                  isActive
+                                    ? 'bg-[#EFE9DF] text-[#231F1E]'
+                                    : 'text-[#5E554A] hover:bg-[#F6F3EE] hover:text-[#231F1E]'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between w-full">
+                                  <span className="font-medium text-[#231F1E]">{model.name}</span>
+                                  {isActive && (
+                                    <Check className="w-3.5 h-3.5 text-[#B83B2A]" strokeWidth={2} />
+                                  )}
+                                </div>
+                                <span className="text-[11px] text-[#7B7266] line-clamp-1">
+                                  {model.description}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={handleStartGeneration}
+                      className="h-9 w-9 rounded-lg bg-[#F6F3EE] hover:bg-[#EFE9DF] border border-[#231F1E]/10 flex items-center justify-center text-[#5E554A] hover:text-[#231F1E] transition-colors duration-150 cursor-pointer shrink-0"
+                      title="Cài đặt nâng cao trong Studio 3D"
+                      aria-label="Cài đặt nâng cao trong Studio 3D"
+                    >
+                      <Settings className="w-4 h-4" strokeWidth={1.5} />
+                    </button>
                   </div>
 
-                  {/* Settings Gear Button */}
+                  {/* Single Primary CTA */}
                   <button
                     type="button"
                     onClick={handleStartGeneration}
-                    className="w-[34px] h-[34px] rounded-[10px] bg-[#FFFFFF] hover:bg-[#EFEAE2] border border-[#E2D9D0] flex items-center justify-center text-[#7A706C] hover:text-[#231F1E] transition-colors cursor-pointer shrink-0 shadow-xs"
-                    title="Mở cài đặt nâng cao trong Studio 3D"
+                    className="h-9 px-4 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 active:scale-[0.98] whitespace-nowrap shrink-0 cursor-pointer"
                   >
-                    <Settings className="w-3.5 h-3.5" />
-                  </button>
-
-                  {/* Primary CTA Button ("Tạo ra") */}
-                  <button
-                    type="button"
-                    onClick={handleStartGeneration}
-                    className="h-[34px] px-4 rounded-[10px] bg-[#B83B2A] hover:bg-[#9E2F20] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-sm hover:scale-[1.02] active:scale-[0.98] transition-all whitespace-nowrap shrink-0 cursor-pointer"
-                  >
-                    <Sparkles className="w-3.5 h-3.5 text-white stroke-[2.2]" />
-                    <span>Tạo ra</span>
+                    <span>Tạo mô hình</span>
+                    <ArrowRight className="w-4 h-4" strokeWidth={1.5} />
                   </button>
                 </div>
               </div>
-            </TiltCard>
+
+              {/* Single quiet secondary utility row (replaces 5 stacked pills) */}
+              <div className="mt-4 flex flex-wrap items-center gap-x-6 gap-y-2 text-xs text-[#5E554A]">
+                <button
+                  type="button"
+                  onClick={handleQuickDemoPrefill}
+                  className="font-medium text-[#231F1E] underline decoration-[#231F1E]/25 underline-offset-4 hover:decoration-[#B83B2A] hover:text-[#B83B2A] transition-colors duration-150 cursor-pointer"
+                >
+                  Thử ảnh mẫu có sẵn
+                </button>
+                <button
+                  type="button"
+                  onClick={handleCopyEmail}
+                  className="inline-flex items-center gap-1.5 text-[#7B7266] hover:text-[#231F1E] transition-colors duration-150 cursor-pointer"
+                >
+                  <Copy className="w-3.5 h-3.5" strokeWidth={1.5} />
+                  <span>
+                    {copiedEmail
+                      ? 'Đã sao chép studio@idea2model.com'
+                      : 'Tư vấn in xưởng: studio@idea2model.com'}
+                  </span>
+                </button>
+              </div>
+            </BentoReveal>
           </div>
 
-          {/* 3. Project Action Pill Buttons */}
-          <div
-            className="flex flex-wrap gap-y-1 pt-0.5"
-            style={{
-              opacity: pillsVisible ? 1 : 0,
-              transform: pillsVisible ? 'translateY(0)' : 'translateY(8px)',
-              transition: 'opacity 0.4s ease, transform 0.4s ease',
-            }}
-          >
-            {PILL_ACTIONS.map((pill) => (
-              <button
-                key={pill.label}
-                type="button"
-                onClick={() => handlePillAction(pill.action)}
-                className="inline-flex items-center justify-center bg-[#FFFFFF] text-[#231F1E] border border-[#E2D9D0] rounded-full text-[12.5px] sm:text-[13.5px] font-semibold px-4 py-[0.35em] mr-2 mb-2 whitespace-nowrap hover:bg-[#EFEAE2] transition-colors cursor-pointer shadow-xs"
-              >
-                {pill.label}
-              </button>
-            ))}
+          {/* Right Column: Interactive 3D Character on Warm Clay/Sand Studio Sweep (6 cols) */}
+          <BentoReveal index={3} className="lg:col-span-6 flex flex-col">
+            <div className="relative w-full aspect-[4/4.3] lg:aspect-[5/5.2] max-h-[640px] rounded-2xl overflow-hidden border border-[#231F1E]/8 bg-[#ECE4D8]">
+              <HeroCharacterCanvas
+                videoSrc={VIDEO_SRC}
+                backgroundSrc={heroStarryBg}
+                className="w-full h-full"
+              />
 
-            <button
-              type="button"
-              onClick={handleCopyEmail}
-              className="inline-flex items-center justify-center gap-2 text-[#7A706C] bg-[#FFFFFF] border border-[#E2D9D0] rounded-full text-[12.5px] sm:text-[13.5px] px-4 py-[0.35em] mb-2 whitespace-nowrap hover:bg-[#FDF2F0] hover:text-[#B83B2A] hover:border-[#B83B2A]/30 transition-colors cursor-pointer shadow-xs"
-            >
-              <span>
-                {copiedEmail ? (
-                  'Đã sao chép studio@idea2model.com'
-                ) : (
-                  <>
-                    Hỗ trợ in 3D:{' '}
-                    <span className="underline underline-offset-2">
-                      studio@idea2model.com
-                    </span>
-                  </>
-                )}
-              </span>
-              <svg
-                width="12"
-                height="12"
-                viewBox="0 0 12 12"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <rect
-                  x="4"
-                  y="4"
-                  width="6.5"
-                  height="6.5"
-                  rx="1"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                />
-                <path
-                  d="M8 2.5H2.5C1.94772 2.5 1.5 2.94772 1.5 3.5V8"
-                  stroke="currentColor"
-                  strokeWidth="1.2"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </button>
-          </div>
+              {/* Signature workshop technical spec strip (quiet monospace, zero glow) */}
+              <div className="pointer-events-none absolute inset-x-4 bottom-4 flex items-center justify-between gap-3 rounded-lg bg-[#FDFBF7]/90 backdrop-blur-sm border border-[#231F1E]/10 px-3.5 py-2 text-xs text-[#5E554A]">
+                <span className="font-mono tabular-nums text-[#231F1E]">
+                  120 × 74 × 118 mm · 0.05 mm SLA
+                </span>
+                <span className="text-[#7B7266] hidden sm:inline">
+                  Di chuột ngang để xoay mô hình
+                </span>
+              </div>
+            </div>
+          </BentoReveal>
         </div>
       </div>
     </section>

@@ -1,22 +1,21 @@
-import { useState, useEffect, useCallback, type FormEvent } from 'react';
+import { useState, useEffect, useCallback, useRef, type FormEvent } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   X,
   Mail,
   Lock,
   User,
   KeyRound,
-  Loader2,
   ArrowLeft,
-  CheckCircle2,
+  ChevronLeft,
   RotateCcw,
   Eye,
   EyeOff,
   ShieldCheck,
+  AlertCircle,
 } from 'lucide-react';
-import { toast } from 'react-toastify';
 import { useGoogleLogin } from '@react-oauth/google';
-import logoTheBoy from '../assets/images/LOGOTheBoy.png';
 import {
   login,
   googleLogin,
@@ -27,8 +26,68 @@ import {
   resetPassword,
 } from '../services/authService';
 import { getPostLoginRedirect, getRoleFromAccessToken, normalizeRole } from '../lib/auth';
+import {
+  GoogleBrandSvg,
+  SoftCircularCta,
+  SoftMedallion,
+  SoftPillInput,
+  SoftStepIndicator,
+  SoftThemeToggle,
+  type SoftAuthTheme,
+} from './auth/SoftAuthPrimitives';
+import LoginVortexCanvas from './auth/LoginVortexCanvas';
 
 export type AuthModalMode = 'login' | 'signup' | 'verify-otp' | 'forgot-password' | 'reset-password';
+type LoginTransitionStage = 'idle' | 'confirmed' | 'collapsing' | 'logo' | 'docking';
+
+interface MorphGeometry {
+  startDx: number;
+  startDy: number;
+  dockDx: number;
+  dockDy: number;
+  dockScale: number;
+  portalLabel: string;
+}
+
+const MEDALLION_SIZE = 104;
+
+const getPortalTagline = (normalizedRole: string | null) => {
+  if (normalizedRole === 'admin') return 'Admin Atelier';
+  if (normalizedRole === 'manager') return 'Manager Hub';
+  if (normalizedRole === 'staff') return 'Staff Atelier';
+  return 'Studio 3D';
+};
+
+const measureDockTarget = (normalizedRole: string | null) => {
+  const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+  const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+
+  if (typeof document !== 'undefined') {
+    const logoEl = document.querySelector('[data-portal-logo]');
+    if (logoEl) {
+      const rect = logoEl.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        return {
+          dockDx: rect.left + rect.width / 2 - vw / 2,
+          dockDy: rect.top + rect.height / 2 - vh / 2,
+          dockScale: rect.width / MEDALLION_SIZE,
+        };
+      }
+    }
+  }
+
+  // Pixel-accurate fallbacks matching Admin/Manager/Staff Sidebar (44, 46, 44px) & UserSidebar (36, 36, 40px)
+  const isPortalRole =
+    normalizedRole === 'admin' || normalizedRole === 'manager' || normalizedRole === 'staff';
+  const targetX = isPortalRole ? 44 : 36;
+  const targetY = isPortalRole ? 46 : 36;
+  const targetSize = isPortalRole ? 44 : 40;
+  return {
+    dockDx: targetX - vw / 2,
+    dockDy: targetY - vh / 2,
+    dockScale: targetSize / MEDALLION_SIZE,
+  };
+};
 
 export interface LoginModalProps {
   isOpen?: boolean;
@@ -36,6 +95,82 @@ export interface LoginModalProps {
   initialMode?: AuthModalMode;
   onLoginSuccess?: () => void;
 }
+
+const SOFT_THEME_STORAGE_KEY = 'theboys:soft-auth-theme';
+
+const readInitialTheme = (): SoftAuthTheme => {
+  try {
+    const saved = localStorage.getItem(SOFT_THEME_STORAGE_KEY);
+    return saved === 'dark' ? 'dark' : 'light';
+  } catch {
+    return 'light';
+  }
+};
+
+const stepMotionVariants = {
+  initial: (dir: number) => ({ opacity: 0, x: dir >= 0 ? 18 : -18 }),
+  animate: { opacity: 1, x: 0 },
+  exit: (dir: number) => ({ opacity: 0, x: dir >= 0 ? -18 : 18 }),
+};
+
+type ApiErrorShape = {
+  response?: {
+    status?: number;
+    data?: {
+      detail?: string;
+      message?: string;
+      title?: string;
+      errors?: Record<string, string[] | string>;
+    };
+  };
+  message?: string;
+};
+
+const extractAuthError = (err: unknown, fallback: string): string => {
+  const error = err as ApiErrorShape;
+  const status = error?.response?.status;
+  const data = error?.response?.data;
+  const firstValidationError = data?.errors
+    ? Object.values(data.errors).flat().find((v) => typeof v === 'string' && v.trim().length > 0)
+    : undefined;
+  const rawMsg =
+    data?.detail ||
+    data?.message ||
+    firstValidationError ||
+    data?.title ||
+    '';
+  const lower = rawMsg.toLowerCase();
+
+  if (!error?.response) {
+    return 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra mạng và thử lại.';
+  }
+  if (status === 401) {
+    if (
+      !rawMsg ||
+      lower.includes('invalid') ||
+      lower.includes('unauthorized') ||
+      lower.includes('incorrect') ||
+      lower.includes('wrong')
+    ) {
+      return 'Email hoặc mật khẩu không chính xác. Vui lòng kiểm tra lại.';
+    }
+    return rawMsg;
+  }
+  if (status === 423) {
+    if (!rawMsg) {
+      return 'Tài khoản tạm thời bị khóa do nhập sai nhiều lần. Vui lòng thử lại sau.';
+    }
+    return lower.includes('khóa') ? rawMsg : `Tài khoản tạm bị khóa: ${rawMsg}`;
+  }
+  if (status === 429) {
+    return 'Thao tác quá nhanh, vui lòng chờ trong giây lát rồi thử lại.';
+  }
+  if (status && status >= 500) {
+    return rawMsg || 'Máy chủ đang gặp sự cố. Vui lòng thử lại sau.';
+  }
+
+  return rawMsg || fallback;
+};
 
 export default function LoginModal({
   isOpen: controlledIsOpen,
@@ -48,7 +183,13 @@ export default function LoginModal({
   const [internalIsOpen, setInternalIsOpen] = useState(false);
   const isOpen = controlledIsOpen !== undefined ? controlledIsOpen : internalIsOpen;
 
+  const [softTheme, setSoftTheme] = useState<SoftAuthTheme>(readInitialTheme);
   const [mode, setMode] = useState<AuthModalMode>(initialMode);
+  const [loginStep, setLoginStep] = useState<0 | 1>(0);
+  const [signupStep, setSignupStep] = useState<0 | 1 | 2>(0);
+  const [stepDirection, setStepDirection] = useState(1);
+  const [authSucceeded, setAuthSucceeded] = useState(false);
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
@@ -63,28 +204,80 @@ export default function LoginModal({
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
 
   const [isLoading, setIsLoading] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+  const [authNotice, setAuthNotice] = useState<string | null>(null);
   const [countdown, setCountdown] = useState(0);
+  const [transitionStage, setTransitionStage] = useState<LoginTransitionStage>('idle');
+  const [morphGeo, setMorphGeo] = useState<MorphGeometry>({
+    startDx: 0,
+    startDy: -110,
+    dockDx: -676,
+    dockDy: -404,
+    dockScale: 44 / MEDALLION_SIZE,
+    portalLabel: 'Studio 3D',
+  });
+  const medallionWrapRef = useRef<HTMLDivElement | null>(null);
+  const successTimersRef = useRef<number[]>([]);
+
+  const clearSuccessTimers = useCallback(() => {
+    successTimersRef.current.forEach((id) => window.clearTimeout(id));
+    successTimersRef.current = [];
+  }, []);
+
+  useEffect(() => () => clearSuccessTimers(), [clearSuccessTimers]);
+
+  const toggleSoftTheme = () => {
+    setSoftTheme((prev) => {
+      const next: SoftAuthTheme = prev === 'light' ? 'dark' : 'light';
+      try {
+        localStorage.setItem(SOFT_THEME_STORAGE_KEY, next);
+      } catch {
+        // Ignore storage restrictions
+      }
+      return next;
+    });
+  };
+
+  const resetProgressSteps = useCallback(() => {
+    setLoginStep(0);
+    setSignupStep(0);
+    setStepDirection(1);
+    setAuthSucceeded(false);
+    setTransitionStage('idle');
+    setAuthError(null);
+    setAuthNotice(null);
+  }, []);
 
   const handleClose = useCallback(() => {
+    clearSuccessTimers();
+    resetProgressSteps();
+    setPassword('');
+    setOtpToken('');
     if (controlledOnClose) {
       controlledOnClose();
     } else {
       setInternalIsOpen(false);
     }
-  }, [controlledOnClose]);
+  }, [clearSuccessTimers, controlledOnClose, resetProgressSteps]);
+
+  const switchAuthMode = (nextMode: AuthModalMode) => {
+    setMode(nextMode);
+    resetProgressSteps();
+  };
 
   // Navigation state survives lazy loading, unlike an event sent before mount.
   useEffect(() => {
     if (!location.state?.openLoginModal) return;
     void Promise.resolve().then(() => {
       setMode('login');
+      resetProgressSteps();
       setInternalIsOpen(true);
       navigate(`${location.pathname}${location.search}${location.hash}`, {
         replace: true,
         state: { ...location.state, openLoginModal: false },
       });
     });
-  }, [location, navigate]);
+  }, [location, navigate, resetProgressSteps]);
 
   // Lắng nghe sự kiện toàn cục mở LoginModal khi phiên hết hạn
   useEffect(() => {
@@ -97,12 +290,13 @@ export default function LoginModal({
         setEmail(customEvent.detail.email);
         setTargetEmail(customEvent.detail.email);
       }
+      resetProgressSteps();
       setInternalIsOpen(true);
     };
 
     window.addEventListener('idea2model:open-login-modal', handleOpenEvent);
     return () => window.removeEventListener('idea2model:open-login-modal', handleOpenEvent);
-  }, []);
+  }, [resetProgressSteps]);
 
   // Đếm ngược gửi lại OTP 60 giây
   useEffect(() => {
@@ -116,107 +310,195 @@ export default function LoginModal({
   // Phím ESC đóng Modal
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isOpen) {
+      if (e.key === 'Escape' && isOpen && transitionStage === 'idle') {
         handleClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, handleClose]);
+  }, [isOpen, transitionStage, handleClose]);
 
   const startResendCountdown = () => setCountdown(60);
 
-  // Xử lý Đăng Nhập
+  const completeAuthenticatedFlow = useCallback(
+    (role?: string | null) => {
+      clearSuccessTimers();
+
+      const effectiveRole = role || getRoleFromAccessToken();
+      const normalizedRole = normalizeRole(effectiveRole);
+      const isPortalRole =
+        normalizedRole === 'admin' || normalizedRole === 'staff' || normalizedRole === 'manager';
+      const targetUrl = isPortalRole ? getPostLoginRedirect(effectiveRole) : null;
+
+      // Capture exact fingerprint medallion screen rect before collapse begins
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1440;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+      const medRect = medallionWrapRef.current?.getBoundingClientRect();
+      const startDx = medRect ? medRect.left + medRect.width / 2 - vw / 2 : 0;
+      const startDy = medRect ? medRect.top + medRect.height / 2 - vh / 2 : -110;
+      const initialDock = measureDockTarget(normalizedRole);
+
+      setMorphGeo({
+        startDx,
+        startDy,
+        dockDx: initialDock.dockDx,
+        dockDy: initialDock.dockDy,
+        dockScale: initialDock.dockScale,
+        portalLabel: getPortalTagline(normalizedRole),
+      });
+
+      // Stage 1 (0..300ms): Progress ring hits 100% + "Bạn đã đăng nhập" confirmation
+      setAuthSucceeded(true);
+      setTransitionStage('confirmed');
+
+      // Stage 2 (300..800ms): Whole cream circle & login card swirl & collapse into the center fingerprint circle
+      const tCollapse = window.setTimeout(() => {
+        setTransitionStage('collapsing');
+      }, 300);
+
+      // Stage 3 (800..1340ms): Inside the centered vortex eye, fingerprint spins into THE BOYS logo
+      const tLogo = window.setTimeout(() => {
+        setTransitionStage('logo');
+      }, 800);
+
+      // Navigate silently underneath the live vortex curtain before docking begins
+      const tNavigate = window.setTimeout(() => {
+        if (targetUrl) {
+          navigate(targetUrl, { replace: true });
+        }
+      }, 1060);
+
+      // Stage 4 (1340..1880ms): Re-measure live [data-portal-logo], fly logo to top-left corner & dissolve vortex
+      const tDock = window.setTimeout(() => {
+        const liveDock = measureDockTarget(normalizedRole);
+        setMorphGeo((prev) => ({
+          ...prev,
+          dockDx: liveDock.dockDx,
+          dockDy: liveDock.dockDy,
+          dockScale: liveDock.dockScale,
+        }));
+        setTransitionStage('docking');
+      }, 1340);
+
+      // Finish (1920ms): Unmount overlay cleanly leaving live sidebar logo seated
+      const tDone = window.setTimeout(() => {
+        handleClose();
+        onLoginSuccess?.();
+      }, 1920);
+
+      successTimersRef.current = [tCollapse, tLogo, tNavigate, tDock, tDone];
+    },
+    [clearSuccessTimers, handleClose, navigate, onLoginSuccess]
+  );
+
+  // Xử lý Đăng Nhập từng bước (Email -> Mật khẩu -> Xác thực)
   const handleLoginSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (authSucceeded || isLoading) return;
+    setAuthError(null);
+    setAuthNotice(null);
+
     const cleanEmail = email.trim().toLowerCase();
+    if (loginStep === 0) {
+      if (!cleanEmail) {
+        setAuthError('Vui lòng nhập địa chỉ Email.');
+        return;
+      }
+      setStepDirection(1);
+      setLoginStep(1);
+      return;
+    }
+
     if (!cleanEmail || !password.trim()) {
-      toast.warn('Vui lòng nhập đầy đủ Email và Mật khẩu.');
+      setAuthError('Vui lòng nhập đầy đủ Email và Mật khẩu.');
       return;
     }
 
     setIsLoading(true);
     try {
       const response = await login({ email: cleanEmail, password: password.trim() });
-      toast.success('Đăng nhập thành công! Chào mừng trở lại.');
-      handleClose();
-      onLoginSuccess?.();
-
-      const role = response?.user?.role || getRoleFromAccessToken();
-      const normalizedRole = normalizeRole(role);
-      if (normalizedRole === 'admin' || normalizedRole === 'staff' || normalizedRole === 'manager') {
-        const targetUrl = getPostLoginRedirect(role);
-        navigate(targetUrl, { replace: true });
-      }
+      setAuthError(null);
+      setAuthNotice(null);
+      completeAuthenticatedFlow(response?.user?.role);
     } catch (err: unknown) {
-      const error = err as { response?: { data?: { message?: string; detail?: string } } };
-      const msg = error.response?.data?.detail || error.response?.data?.message || 'Đăng nhập thất bại.';
-      if (msg.includes('chưa được xác thực email')) {
+      const message = extractAuthError(err, 'Email hoặc mật khẩu không chính xác.');
+      const lower = message.toLowerCase();
+      if (lower.includes('chưa được xác thực email') || lower.includes('email not verified')) {
         setTargetEmail(cleanEmail);
-        setMode('verify-otp');
+        switchAuthMode('verify-otp');
+        setAuthNotice(message);
         startResendCountdown();
+        return;
       }
+      setAuthError(message);
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Xử lý Đăng Nhập qua Google OAuth2 với hook useGoogleLogin chính thức (Click trực tiếp vào button, không lệch hitbox)
+  // Xử lý Đăng Nhập qua Google OAuth2
   const triggerGoogleLogin = useGoogleLogin({
     onSuccess: async (tokenResponse) => {
       if (!tokenResponse.access_token) {
-        toast.error('Không nhận được mã xác thực từ Google.');
+        setAuthError('Không nhận được mã xác thực từ Google.');
         return;
       }
 
+      setAuthError(null);
+      setAuthNotice(null);
       setIsLoading(true);
       try {
         const response = await googleLogin(undefined, tokenResponse.access_token);
-        const user = response?.user;
-        toast.success(
-          user?.fullName
-            ? `Đăng nhập Google thành công! Chào mừng ${user.fullName}.`
-            : 'Đăng nhập Google thành công!'
-        );
-        handleClose();
-        onLoginSuccess?.();
-
-        const role = user?.role || getRoleFromAccessToken();
-        const normalizedRole = normalizeRole(role);
-        if (normalizedRole === 'admin' || normalizedRole === 'staff' || normalizedRole === 'manager') {
-          const targetUrl = getPostLoginRedirect(role);
-          navigate(targetUrl, { replace: true });
-        }
+        completeAuthenticatedFlow(response?.user?.role);
       } catch (err: unknown) {
-        const error = err as { response?: { data?: { message?: string; detail?: string } } };
-        const msg =
-          error.response?.data?.detail ||
-          error.response?.data?.message ||
-          'Đăng nhập qua tài khoản Google thất bại.';
-        toast.error(msg);
+        setAuthError(extractAuthError(err, 'Đăng nhập qua tài khoản Google thất bại.'));
       } finally {
         setIsLoading(false);
       }
     },
     onError: () => {
-      toast.error('Đăng nhập Google bị gián đoạn hoặc thất bại. Vui lòng thử lại.');
+      setAuthError('Đăng nhập Google bị gián đoạn hoặc thất bại. Vui lòng thử lại.');
     },
   });
 
-  // Xử lý Đăng Ký
+  // Xử lý Đăng Ký từng bước (Họ tên -> Email -> Mật khẩu)
   const handleSignUpSubmit = async (e: FormEvent) => {
     e.preventDefault();
-    const cleanEmail = email.trim().toLowerCase();
+    if (isLoading) return;
+    setAuthError(null);
+    setAuthNotice(null);
+
     const cleanName = fullName.trim();
+    const cleanEmail = email.trim().toLowerCase();
     const cleanPassword = password.trim();
 
+    if (signupStep === 0) {
+      if (!cleanName) {
+        setAuthError('Vui lòng nhập Họ và tên của bạn.');
+        return;
+      }
+      setStepDirection(1);
+      setSignupStep(1);
+      return;
+    }
+
+    if (signupStep === 1) {
+      if (!cleanEmail || !cleanEmail.includes('@')) {
+        setAuthError('Vui lòng nhập địa chỉ Email hợp lệ.');
+        return;
+      }
+      setStepDirection(1);
+      setSignupStep(2);
+      return;
+    }
+
     if (!cleanEmail || !cleanName || !cleanPassword) {
-      toast.warn('Vui lòng điền đầy đủ Họ tên, Email và Mật khẩu.');
+      setAuthError('Vui lòng điền đầy đủ Họ tên, Email và Mật khẩu.');
       return;
     }
 
     if (cleanPassword.length < 10) {
-      toast.warn('Mật khẩu bảo mật phải có tối thiểu 10 ký tự.');
+      setAuthError('Mật khẩu bảo mật phải có tối thiểu 10 ký tự.');
       return;
     }
 
@@ -227,12 +509,12 @@ export default function LoginModal({
         fullName: cleanName,
         password: cleanPassword,
       });
-      toast.success(res.message || 'Đăng ký thành công! Vui lòng nhập mã OTP gửi tới email.');
       setTargetEmail(cleanEmail);
-      setMode('verify-otp');
+      switchAuthMode('verify-otp');
+      setAuthNotice(res.message || 'Đăng ký thành công. Nhập mã OTP gửi tới email.');
       startResendCountdown();
-    } catch {
-      // Error is caught and toasted by Axios interceptor
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Không thể tạo tài khoản. Vui lòng thử lại.'));
     } finally {
       setIsLoading(false);
     }
@@ -241,20 +523,23 @@ export default function LoginModal({
   // Xử lý Xác thực Email OTP
   const handleVerifyOtpSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+    setAuthError(null);
+    setAuthNotice(null);
     const cleanOtp = otpToken.trim();
     if (cleanOtp.length < 6) {
-      toast.warn('Mã OTP xác thực gồm 6 ký tự.');
+      setAuthError('Mã OTP xác thực gồm 6 ký tự.');
       return;
     }
 
     setIsLoading(true);
     try {
       const res = await verifyEmail({ token: cleanOtp, email: targetEmail });
-      toast.success(res.message || 'Xác thực email thành công! Bạn có thể đăng nhập ngay.');
-      setMode('login');
       setOtpToken('');
-    } catch {
-      // Interceptor handles toast
+      switchAuthMode('login');
+      setAuthNotice(res.message || 'Xác thực email thành công. Bạn có thể đăng nhập ngay.');
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Mã OTP không hợp lệ hoặc đã hết hạn.'));
     } finally {
       setIsLoading(false);
     }
@@ -262,95 +547,109 @@ export default function LoginModal({
 
   // Xử lý Gửi lại mã OTP xác thực email
   const handleResendOtp = async () => {
-    if (countdown > 0) return;
+    if (countdown > 0 || isLoading) return;
+    setAuthError(null);
     if (!targetEmail) {
-      toast.warn('Không xác định được email để gửi lại mã.');
+      setAuthError('Không xác định được email để gửi lại mã.');
       return;
     }
 
     setIsLoading(true);
     try {
       const res = await resendVerificationOtp({ email: targetEmail });
-      toast.info(res.message || 'Đã gửi lại mã OTP. Vui lòng kiểm tra hòm thư.');
+      setAuthNotice(res.message || 'Đã gửi lại mã OTP. Vui lòng kiểm tra hòm thư.');
       startResendCountdown();
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Không thể gửi lại mã OTP. Vui lòng thử lại.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Xử lý Quên mật khẩu - Bước 1: Nhập Email và gửi request POST /api/auth/forgot-password
+  // Xử lý Quên mật khẩu - Bước 1
   const handleForgotPasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+    setAuthError(null);
+    setAuthNotice(null);
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail) {
-      toast.warn('Vui lòng nhập địa chỉ email tài khoản cần khôi phục.');
+      setAuthError('Vui lòng nhập địa chỉ email tài khoản cần khôi phục.');
       return;
     }
 
     setIsLoading(true);
     try {
       const res = await forgotPassword({ email: cleanEmail });
-      toast.success(res.message || 'Mã xác nhận OTP đã được gửi đến email của bạn. Vui lòng kiểm tra hộp thư!');
       setTargetEmail(cleanEmail);
       setOtpToken('');
       setNewPassword('');
       setConfirmPassword('');
-      setMode('reset-password'); // Chuyển sang khung mới /api/auth/reset-password
-      startResendCountdown();    // Khởi động đếm ngược 60s
+      switchAuthMode('reset-password');
+      setAuthNotice(res.message || 'Mã xác nhận OTP đã được gửi đến email của bạn.');
+      startResendCountdown();
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Không thể gửi mã khôi phục. Vui lòng kiểm tra lại email.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Xử lý Gửi lại mã OTP qua email sau 60s (Gọi lại /api/auth/forgot-password)
+  // Xử lý Gửi lại mã OTP qua email sau 60s
   const handleResendResetOtp = async () => {
-    if (countdown > 0) return;
+    if (countdown > 0 || isLoading) return;
+    setAuthError(null);
     const target = targetEmail || email.trim().toLowerCase();
     if (!target) {
-      toast.warn('Không tìm thấy email tài khoản để gửi lại mã.');
+      setAuthError('Không tìm thấy email tài khoản để gửi lại mã.');
       return;
     }
 
     setIsLoading(true);
     try {
       const res = await forgotPassword({ email: target });
-      toast.info(res.message || 'Đã gửi lại mã xác nhận OTP về email của bạn.');
+      setAuthNotice(res.message || 'Đã gửi lại mã xác nhận OTP về email của bạn.');
       startResendCountdown();
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Không thể gửi lại mã xác nhận. Vui lòng thử lại.'));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Xử lý Đặt lại mật khẩu với Token và Mật khẩu mới - Bước 2: Gọi POST /api/auth/reset-password
+  // Xử lý Đặt lại mật khẩu - Bước 2
   const handleResetPasswordSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (isLoading) return;
+    setAuthError(null);
+    setAuthNotice(null);
     const cleanOtp = otpToken.trim();
     const cleanNewPass = newPassword.trim();
     const cleanConfirmPass = confirmPassword.trim();
 
     if (!cleanOtp) {
-      toast.warn('Vui lòng nhập mã token OTP 6 ký tự nhận từ email.');
+      setAuthError('Vui lòng nhập mã token OTP 6 ký tự nhận từ email.');
       return;
     }
 
     if (cleanOtp.length < 6) {
-      toast.warn('Mã token OTP xác thực gồm 6 ký tự.');
+      setAuthError('Mã token OTP xác thực gồm 6 ký tự.');
       return;
     }
 
     if (!cleanNewPass) {
-      toast.warn('Vui lòng nhập mật khẩu mới.');
+      setAuthError('Vui lòng nhập mật khẩu mới.');
       return;
     }
 
     if (cleanNewPass.length < 10) {
-      toast.warn('Mật khẩu mới bảo mật phải có tối thiểu 10 ký tự.');
+      setAuthError('Mật khẩu mới bảo mật phải có tối thiểu 10 ký tự.');
       return;
     }
 
     if (cleanNewPass !== cleanConfirmPass) {
-      toast.warn('Mật khẩu xác nhận không khớp với mật khẩu mới.');
+      setAuthError('Mật khẩu xác nhận không khớp với mật khẩu mới.');
       return;
     }
 
@@ -360,12 +659,14 @@ export default function LoginModal({
         token: cleanOtp,
         newPassword: cleanNewPass,
       });
-      toast.success(res.message || 'Đặt lại mật khẩu thành công! Hãy đăng nhập với mật khẩu mới.');
       setPassword('');
       setNewPassword('');
       setConfirmPassword('');
       setOtpToken('');
-      setMode('login');
+      switchAuthMode('login');
+      setAuthNotice(res.message || 'Đặt lại mật khẩu thành công. Hãy đăng nhập với mật khẩu mới.');
+    } catch (err: unknown) {
+      setAuthError(extractAuthError(err, 'Không thể đặt lại mật khẩu. Vui lòng kiểm tra lại mã OTP.'));
     } finally {
       setIsLoading(false);
     }
@@ -373,532 +674,932 @@ export default function LoginModal({
 
   if (!isOpen) return null;
 
+  const isDark = softTheme === 'dark';
+  const showSegmentedTabs = mode === 'login' || mode === 'signup';
+
+  // Compute medallion visual state & progress arc (0..1)
+  // Keep fingerprint visible while ring hits 100% & collapses, then morph directly into THE BOYS logo
+  const medallionVariant =
+    transitionStage === 'logo' || transitionStage === 'docking'
+      ? 'logo'
+      : mode === 'verify-otp'
+        ? 'otp'
+        : mode === 'forgot-password' || mode === 'reset-password'
+          ? 'shield'
+          : 'fingerprint';
+
+  const medallionProgress = (() => {
+    if (authSucceeded) return 1;
+
+    const ratio = (len: number, target: number) =>
+      Math.min(1, Math.max(0, len) / target);
+
+    const emailSlice = (val: string, sliceMax: number) => {
+      const trimmed = val.trim();
+      if (!trimmed) return 0;
+      const atIdx = trimmed.indexOf('@');
+      const hasAt = atIdx > 0;
+      const hasDomainDot = hasAt && trimmed.indexOf('.', atIdx + 2) > -1;
+      const base = ratio(trimmed.length, 14) * (sliceMax * 0.76);
+      const bonus = (hasAt ? sliceMax * 0.12 : 0) + (hasDomainDot ? sliceMax * 0.12 : 0);
+      return Math.min(sliceMax, base + bonus);
+    };
+
+    if (mode === 'login') {
+      // 2-step Login: Step 0 (Email) fills 0 -> 0.50 as you type; Step 1 (Password) fills 0.50 -> 0.95 (1.00 on success)
+      if (loginStep === 0) {
+        return emailSlice(email, 0.5);
+      }
+      return 0.5 + ratio(password.trim().length, 10) * 0.45;
+    }
+
+    if (mode === 'signup') {
+      // 3-step Signup: each step owns 1/3 of the ring, starting at 0 and advancing per character typed
+      const stepSlice = 1 / 3;
+      if (signupStep === 0) {
+        return ratio(fullName.trim().length, 10) * stepSlice;
+      }
+      if (signupStep === 1) {
+        return stepSlice + emailSlice(email, stepSlice);
+      }
+      return stepSlice * 2 + ratio(password.trim().length, 10) * stepSlice;
+    }
+
+    if (mode === 'verify-otp') {
+      return ratio(otpToken.trim().length, 6);
+    }
+
+    if (mode === 'forgot-password') {
+      return emailSlice(email, 0.5);
+    }
+
+    // reset-password: OTP (0.34) + New password (0.33) + Confirm password match (0.33)
+    const otpPart = ratio(otpToken.trim().length, 6) * 0.34;
+    const newPassPart = ratio(newPassword.trim().length, 10) * 0.33;
+    const confirmPart = confirmPassword.trim()
+      ? (newPassword === confirmPassword
+          ? 0.33
+          : ratio(confirmPassword.trim().length, Math.max(10, newPassword.trim().length)) * 0.22)
+      : 0;
+    return Math.min(1, otpPart + newPassPart + confirmPart);
+  })();
+
+  const heading = authSucceeded
+    ? 'Bạn đã đăng nhập'
+    : mode === 'login'
+      ? 'Chào mừng trở lại'
+      : mode === 'signup'
+        ? 'Tạo tài khoản'
+        : mode === 'verify-otp'
+          ? 'Xác thực OTP'
+          : mode === 'forgot-password'
+            ? 'Khôi phục mật khẩu'
+            : 'Đặt lại mật khẩu';
+
+  const subtitle = authSucceeded
+    ? 'Xác thực an toàn thành công'
+    : mode === 'login'
+      ? 'Đăng nhập vào không gian 3D của bạn'
+      : mode === 'signup'
+        ? 'Chỉ mất 10 giây · Tặng 2 lượt tạo 3D'
+        : mode === 'verify-otp'
+          ? `Nhập mã 6 ký tự gửi đến ${targetEmail || email}`
+          : mode === 'forgot-password'
+            ? 'Nhập email để nhận mã xác thực OTP'
+            : 'Nhập mã xác nhận và thiết lập mật khẩu mới';
+
+  const isMorphing =
+    transitionStage === 'collapsing' ||
+    transitionStage === 'logo' ||
+    transitionStage === 'docking';
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-200"
+      data-theme={softTheme}
+      data-transition-stage={transitionStage}
+      className="soft-auth-root fixed inset-0 z-[120] flex items-center justify-center overflow-hidden p-4"
       onClick={(e) => {
-        if (e.target === e.currentTarget) handleClose();
+        if (e.target === e.currentTarget && transitionStage === 'idle') handleClose();
       }}
     >
-      <div className="w-full max-w-[440px] bg-[#FFFFFF] border border-[#E2D9D0] rounded-2xl p-7 sm:p-8 text-[#231F1E] relative shadow-[0_20px_60px_rgba(35,31,30,0.14)]">
-        {/* Nút Đóng Modal */}
-        <button
-          type="button"
-          onClick={handleClose}
-          className="absolute top-4 right-4 w-8 h-8 rounded-full bg-[#EFEAE2]/60 hover:bg-[#EFEAE2] border border-[#E2D9D0] text-[#7A706C] hover:text-[#231F1E] flex items-center justify-center transition-all cursor-pointer group z-20"
-          aria-label="Đóng bảng đăng nhập"
+      {/* Layer 0: Solid Vermilion Fallback + Static-Until-Success Cream & Vermilion WebGL Vortex */}
+      <motion.div
+        aria-hidden="true"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: transitionStage === 'docking' ? 0 : 1 }}
+        transition={{
+          duration: transitionStage === 'docking' ? 0.5 : 0.3,
+          ease: [0.22, 1, 0.36, 1],
+        }}
+        className="pointer-events-none fixed inset-0"
+        style={{ backgroundColor: 'var(--soft-stage-outer)' }}
+      >
+        <LoginVortexCanvas
+          stage={transitionStage}
+          isDark={isDark}
+          dockOffsetX={morphGeo.dockDx}
+          dockOffsetY={morphGeo.dockDy}
+        />
+      </motion.div>
+
+      {/* Layer 2: Hero Morph Orb (Swirling Vortex Core -> Fingerprint morphs into THE BOYS Logo -> Docks to Top-Left Corner) */}
+      {isMorphing && (
+        <motion.div
+          aria-hidden="true"
+          data-login-morph-orb={transitionStage}
+          initial={{
+            x: morphGeo.startDx,
+            y: morphGeo.startDy,
+            scale: 1,
+            opacity: 1,
+          }}
+          animate={
+            transitionStage === 'collapsing'
+              ? { x: 0, y: 0, scale: 1.05, opacity: 1 }
+              : transitionStage === 'logo'
+                ? { x: 0, y: 0, scale: 1.08, opacity: 1 }
+                : {
+                    x: morphGeo.dockDx,
+                    y: morphGeo.dockDy,
+                    scale: morphGeo.dockScale,
+                    opacity: 1,
+                  }
+          }
+          transition={
+            transitionStage === 'docking'
+              ? { duration: 0.54, ease: [0.22, 1, 0.36, 1] }
+              : { duration: 0.46, ease: [0.22, 1, 0.36, 1] }
+          }
+          className="pointer-events-none fixed left-1/2 top-1/2 z-30 flex flex-col items-center"
+          style={{
+            width: MEDALLION_SIZE,
+            height: MEDALLION_SIZE,
+            marginLeft: -MEDALLION_SIZE / 2,
+            marginTop: -MEDALLION_SIZE / 2,
+          }}
         >
-          <X className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-        </button>
+          {/* Spinning Cream & Vermilion Vortex Ring hugging the orb as streams swirl into the logo */}
+          <motion.svg
+            viewBox="0 0 140 140"
+            className="pointer-events-none absolute -inset-[18px] h-[140px] w-[140px]"
+            initial={{ rotate: 0, opacity: 0, scale: 1.35 }}
+            animate={
+              transitionStage === 'collapsing'
+                ? { rotate: 240, opacity: 0.95, scale: 1.04 }
+                : transitionStage === 'logo'
+                  ? { rotate: 520, opacity: 0.85, scale: 1 }
+                  : { rotate: 760, opacity: 0, scale: 0.72 }
+            }
+            transition={{
+              duration: transitionStage === 'docking' ? 0.42 : 0.65,
+              ease: [0.22, 1, 0.36, 1],
+            }}
+          >
+            <circle
+              cx="70"
+              cy="70"
+              r="62"
+              fill="none"
+              stroke="#F6F3EE"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+              strokeDasharray="92 48 34 62"
+              opacity="0.88"
+            />
+            <circle
+              cx="70"
+              cy="70"
+              r="55"
+              fill="none"
+              stroke="#EC553C"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeDasharray="66 44 26 52"
+              opacity="0.92"
+            />
+          </motion.svg>
 
-        {/* Logo & Tiêu Đề */}
-        <div className="flex flex-col items-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#FDF2F0] border border-[#B83B2A]/20 p-2 flex items-center justify-center shadow-sm mb-3">
-            <img src={logoTheBoy} alt="THE BOYS Logo" className="w-full h-full object-contain" />
+          <SoftMedallion
+            variant={transitionStage === 'collapsing' ? 'fingerprint' : 'logo'}
+            progress={transitionStage === 'docking' ? 0 : 1}
+            isLoading={false}
+            isDark={isDark}
+            className="soft-medallion-morph"
+          />
+
+          {/* Centered brand wordmark underneath logo (absolutely positioned so orb stays a perfect 104x104 circle) */}
+          <AnimatePresence>
+            {transitionStage === 'logo' && (
+              <motion.div
+                key="brand-splash-caption"
+                initial={{ opacity: 0, y: 10, filter: 'blur(6px)' }}
+                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                exit={{ opacity: 0, y: -6, filter: 'blur(4px)' }}
+                transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
+                className="pointer-events-none absolute top-full left-1/2 mt-5 flex -translate-x-1/2 flex-col items-center whitespace-nowrap rounded-full bg-[#3A0B07]/68 px-4 py-1.5 text-center backdrop-blur-xs"
+              >
+                <span className="text-[14px] font-bold tracking-[0.22em] text-[#F6F3EE]">
+                  THE BOYS
+                </span>
+                <span className="mt-0.5 text-[10.5px] font-medium tracking-[0.06em] text-[#F6F3EE]/85">
+                  {morphGeo.portalLabel}
+                </span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </motion.div>
+      )}
+
+      {/* Layer 3: Interactive Soft UI Login Card (swirls & implodes into the vortex center on success) */}
+      <motion.div
+        initial={{ opacity: 0, scale: 0.94, y: 12, rotate: 0 }}
+        animate={
+          isMorphing
+            ? { opacity: 0, scale: 0.18, y: 0, rotate: -26, filter: 'blur(9px)' }
+            : { opacity: 1, scale: 1, y: 0, rotate: 0, filter: 'blur(0px)' }
+        }
+        transition={
+          isMorphing
+            ? { duration: 0.38, ease: [0.65, 0, 0.25, 1] }
+            : { duration: 0.28, ease: [0.22, 1, 0.36, 1] }
+        }
+        className={`relative z-20 w-full max-w-[392px] flex flex-col items-center ${
+          isMorphing ? 'pointer-events-none' : ''
+        }`}
+      >
+        {/* Top Floating Controls Bar (Theme Toggle Switch + Close Button) */}
+        <div className="mb-3 flex w-full items-center justify-end gap-2.5 px-1">
+          <div className="rounded-full shadow-[0_8px_22px_rgba(45,8,4,0.30)]">
+            <SoftThemeToggle theme={softTheme} onToggle={toggleSoftTheme} />
           </div>
-
-          <h2 className="text-xl sm:text-2xl font-black text-[#231F1E] tracking-tight text-center">
-            {mode === 'login' && 'Đăng nhập'}
-            {mode === 'signup' && 'Tạo tài khoản'}
-            {mode === 'verify-otp' && 'Xác thực OTP'}
-            {mode === 'forgot-password' && 'Khôi phục mật khẩu'}
-            {mode === 'reset-password' && 'Đặt lại mật khẩu'}
-          </h2>
-
-          {mode !== 'login' && (
-            <p className="text-xs text-[#7A706C] mt-1 text-center">
-              {mode === 'signup' && 'Nhận ngay 2 lượt tạo 3D miễn phí'}
-              {mode === 'verify-otp' && `Nhập mã 6 chữ số gửi đến ${targetEmail || email}`}
-              {mode === 'forgot-password' && 'Nhập email để nhận mã xác thực OTP'}
-              {mode === 'reset-password' && `Nhập mã xác nhận gửi tới ${targetEmail || email}`}
-            </p>
-          )}
+          <button
+            type="button"
+            onClick={handleClose}
+            aria-label="Đóng bảng đăng nhập"
+            title="Đóng"
+            className="soft-raised group flex h-8 w-8 items-center justify-center rounded-full text-[var(--soft-text-muted)] shadow-[0_8px_22px_rgba(45,8,4,0.30)] hover:text-[var(--soft-text)] cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--soft-accent)]"
+          >
+            <X className="h-4 w-4 transition-transform duration-200 group-hover:rotate-90" />
+          </button>
         </div>
 
-        {/* 1. MÀN HÌNH ĐĂNG NHẬP */}
-        {mode === 'login' && (
-          <form onSubmit={handleLoginSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">Email</label>
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="email@domain.com"
-                  required
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <Mail className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
-              </div>
+        {/* Main Soft UI Neumorphic Card */}
+        <div className="soft-auth-card no-scrollbar relative w-full max-h-[92vh] overflow-y-auto rounded-[32px] px-7 py-6 sm:px-8 sm:py-6">
+          {/* Segmented Pill Switcher (Sign in | Join) — persistent sliding thumb */}
+          {showSegmentedTabs && (
+            <div className="soft-inset relative mx-auto mb-5 grid w-full max-w-[244px] grid-cols-2 rounded-full p-1">
+              <motion.span
+                aria-hidden="true"
+                initial={false}
+                animate={{ x: mode === 'signup' ? '100%' : '0%' }}
+                transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.9 }}
+                className="soft-thumb pointer-events-none absolute top-1 bottom-1 left-1 w-[calc(50%-4px)] rounded-full"
+              />
+              {(
+                [
+                  { id: 'login', label: 'Đăng nhập' },
+                  { id: 'signup', label: 'Đăng ký' },
+                ] as const
+              ).map((tab) => {
+                const isActive = mode === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    disabled={authSucceeded}
+                    onClick={() => switchAuthMode(tab.id)}
+                    className={`relative z-10 rounded-full py-2 text-[13px] transition-colors duration-200 cursor-pointer ${
+                      isActive
+                        ? 'font-semibold text-[var(--soft-text)]'
+                        : 'font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-text)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
+          )}
 
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-[#231F1E]">Mật khẩu</label>
+          {/* Center Biometric / Progress Medallion */}
+          <div
+            ref={medallionWrapRef}
+            className={`mb-4 flex justify-center transition-opacity duration-75 ${
+              isMorphing ? 'opacity-0' : 'opacity-100'
+            }`}
+          >
+            <SoftMedallion
+              variant={medallionVariant}
+              progress={medallionProgress}
+              isLoading={isLoading}
+              isDark={isDark}
+            />
+          </div>
+
+          {/* Centered Geometric Title + Fixed-Slot Subtitle / Inline Error (zero height jump, zero scrollbar) */}
+          <div className="mb-4 text-center">
+            <h2 className="text-[22px] font-bold tracking-[-0.02em] text-[var(--soft-text)]">
+              {heading}
+            </h2>
+
+            <div className="mt-1.5 flex min-h-[38px] items-center justify-center">
+              <AnimatePresence mode="wait" initial={false}>
+                {authError && !authSucceeded ? (
+                  <motion.div
+                    key={`err-${authError}`}
+                    role="alert"
+                    aria-live="assertive"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.18 }}
+                    className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--soft-accent-soft)] px-3 py-1.5 text-center text-[11.5px] font-medium leading-snug text-[var(--soft-accent)]"
+                  >
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0" strokeWidth={2} />
+                    <span>{authError}</span>
+                  </motion.div>
+                ) : authNotice && !authSucceeded ? (
+                  <motion.p
+                    key={`notice-${authNotice}`}
+                    role="status"
+                    initial={{ opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: 4 }}
+                    transition={{ duration: 0.18 }}
+                    className="text-[12px] font-medium leading-snug text-[var(--soft-accent)]"
+                  >
+                    {authNotice}
+                  </motion.p>
+                ) : (
+                  <motion.p
+                    key={`sub-${mode}-${authSucceeded}`}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18 }}
+                    className="text-[12.5px] leading-relaxed text-[var(--soft-text-muted)]"
+                  >
+                    {subtitle}
+                  </motion.p>
+                )}
+              </AnimatePresence>
+            </div>
+          </div>
+
+          {/* 1. MÀN HÌNH ĐĂNG NHẬP (3-STEP SOFT FLOW) */}
+          {mode === 'login' && (
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div className="min-h-[82px]">
+                <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
+                  {loginStep === 0 ? (
+                    <motion.div
+                      key="login-step-email"
+                      custom={stepDirection}
+                      variants={stepMotionVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-2.5"
+                    >
+                      <SoftPillInput
+                        id="soft-login-email"
+                        label="Email"
+                        type="text"
+                        value={email}
+                        onChange={(e) => {
+                          setEmail(e.target.value);
+                          if (authError) setAuthError(null);
+                        }}
+                        placeholder="email@domain.com"
+                        autoComplete="email"
+                        autoFocus
+                        required
+                        icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                      />
+                      <div className="flex justify-end px-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewPassword('');
+                            setConfirmPassword('');
+                            setOtpToken('');
+                            switchAuthMode('forgot-password');
+                          }}
+                          className="text-[11.5px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-accent)] transition-colors cursor-pointer"
+                        >
+                          Quên mật khẩu?
+                        </button>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="login-step-password"
+                      custom={stepDirection}
+                      variants={stepMotionVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-2.5"
+                    >
+                      {/* Entered email chip — click to edit */}
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setAuthError(null);
+                            setStepDirection(-1);
+                            setLoginStep(0);
+                          }}
+                          className="soft-raised inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] cursor-pointer"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{email.trim()}</span>
+                        </button>
+                      </div>
+
+                      <SoftPillInput
+                        id="soft-login-password"
+                        label="Mật khẩu"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => {
+                          setPassword(e.target.value);
+                          if (authError) setAuthError(null);
+                        }}
+                        placeholder="••••••••••••"
+                        autoComplete="current-password"
+                        autoFocus
+                        required
+                        icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                        trailing={
+                          <button
+                            type="button"
+                            onClick={() => setShowPassword((prev) => !prev)}
+                            className="p-1 text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] transition-colors cursor-pointer"
+                            title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                          >
+                            {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                          </button>
+                        }
+                      />
+
+                      <div className="flex justify-end px-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setNewPassword('');
+                            setConfirmPassword('');
+                            setOtpToken('');
+                            switchAuthMode('forgot-password');
+                          }}
+                          className="text-[11.5px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-accent)] transition-colors cursor-pointer"
+                        >
+                          Quên mật khẩu?
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              {/* 3-Step Progress Indicator */}
+              <SoftStepIndicator
+                total={3}
+                current={authSucceeded ? 2 : loginStep}
+                onSelectStep={(idx) => {
+                  if (idx === 0 && loginStep === 1 && !authSucceeded) {
+                    setStepDirection(-1);
+                    setLoginStep(0);
+                  }
+                }}
+              />
+
+              {/* Extruded Circular Arrow CTA */}
+              <SoftCircularCta
+                isLoading={isLoading}
+                succeeded={authSucceeded}
+                label={authSucceeded ? 'Hoàn tất' : loginStep === 0 ? 'Tiếp tục' : 'Đăng nhập'}
+              />
+
+              {/* Subtle Divider + Google OAuth Soft Pill */}
+              <div className="pt-1 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-px flex-1 bg-[var(--soft-divider)]" />
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--soft-text-muted)]">
+                    Hoặc
+                  </span>
+                  <div className="h-px flex-1 bg-[var(--soft-divider)]" />
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => {
-                    setNewPassword('');
-                    setConfirmPassword('');
-                    setOtpToken('');
-                    setMode('forgot-password');
-                  }}
-                  className="text-xs text-[#B83B2A] hover:text-[#9E2F20] hover:underline transition-colors cursor-pointer"
+                  disabled={isLoading || authSucceeded}
+                  onClick={() => triggerGoogleLogin()}
+                  className="soft-raised flex h-11 w-full items-center justify-center gap-2.5 rounded-full text-[13px] font-semibold text-[var(--soft-text)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  Quên mật khẩu?
+                  <GoogleBrandSvg />
+                  <span>Đăng nhập bằng Google</span>
                 </button>
               </div>
-              <div className="relative flex items-center">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••••••"
-                  required
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 pr-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <Lock className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+            </form>
+          )}
+
+          {/* 2. MÀN HÌNH ĐĂNG KÝ (3-STEP SOFT FLOW) */}
+          {mode === 'signup' && (
+            <form onSubmit={handleSignUpSubmit} className="space-y-4">
+              <div className="min-h-[82px]">
+                <AnimatePresence mode="wait" custom={stepDirection} initial={false}>
+                  {signupStep === 0 && (
+                    <motion.div
+                      key="signup-step-name"
+                      custom={stepDirection}
+                      variants={stepMotionVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    >
+                      <SoftPillInput
+                        id="soft-signup-name"
+                        label="Họ và tên"
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Nguyễn Văn A"
+                        autoComplete="name"
+                        autoFocus
+                        required
+                        icon={<User className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                      />
+                    </motion.div>
+                  )}
+
+                  {signupStep === 1 && (
+                    <motion.div
+                      key="signup-step-email"
+                      custom={stepDirection}
+                      variants={stepMotionVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-2.5"
+                    >
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStepDirection(-1);
+                            setSignupStep(0);
+                          }}
+                          className="soft-raised inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] cursor-pointer"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{fullName.trim()}</span>
+                        </button>
+                      </div>
+
+                      <SoftPillInput
+                        id="soft-signup-email"
+                        label="Email"
+                        type="email"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        placeholder="email@domain.com"
+                        autoComplete="email"
+                        autoFocus
+                        required
+                        icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                      />
+                    </motion.div>
+                  )}
+
+                  {signupStep === 2 && (
+                    <motion.div
+                      key="signup-step-password"
+                      custom={stepDirection}
+                      variants={stepMotionVariants}
+                      initial="initial"
+                      animate="animate"
+                      exit="exit"
+                      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-2.5"
+                    >
+                      <div className="flex justify-center">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setStepDirection(-1);
+                            setSignupStep(1);
+                          }}
+                          className="soft-raised inline-flex max-w-full items-center gap-1.5 rounded-full px-3 py-1 text-[11.5px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] cursor-pointer"
+                        >
+                          <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
+                          <span className="truncate">{email.trim()}</span>
+                        </button>
+                      </div>
+
+                      <SoftPillInput
+                        id="soft-signup-password"
+                        label="Mật khẩu (tối thiểu 10 ký tự)"
+                        type={showPassword ? 'text' : 'password'}
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        placeholder="Tối thiểu 10 ký tự bảo mật"
+                        autoComplete="new-password"
+                        autoFocus
+                        required
+                        minLength={10}
+                        icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                        trailing={
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className="text-[10.5px] font-mono font-semibold"
+                              style={{
+                                color:
+                                  password.trim().length >= 10
+                                    ? 'var(--soft-accent)'
+                                    : 'var(--soft-text-muted)',
+                              }}
+                            >
+                              {password.trim().length}/10
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => setShowPassword((prev) => !prev)}
+                              className="p-1 text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] transition-colors cursor-pointer"
+                              title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                            >
+                              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                            </button>
+                          </div>
+                        }
+                      />
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+
+              <SoftStepIndicator
+                total={3}
+                current={signupStep}
+                onSelectStep={(idx) => {
+                  if (idx < signupStep) {
+                    setStepDirection(-1);
+                    setSignupStep(idx as 0 | 1 | 2);
+                  }
+                }}
+              />
+
+              <SoftCircularCta
+                isLoading={isLoading}
+                label={signupStep < 2 ? 'Tiếp tục' : 'Tạo tài khoản'}
+              />
+
+              <div className="pt-1 space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="h-px flex-1 bg-[var(--soft-divider)]" />
+                  <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[var(--soft-text-muted)]">
+                    Hoặc
+                  </span>
+                  <div className="h-px flex-1 bg-[var(--soft-divider)]" />
+                </div>
+
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3.5 text-[#7A706C] hover:text-[#231F1E] cursor-pointer"
-                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  disabled={isLoading}
+                  onClick={() => triggerGoogleLogin()}
+                  className="soft-raised flex h-11 w-full items-center justify-center gap-2.5 rounded-full text-[13px] font-semibold text-[var(--soft-text)] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <GoogleBrandSvg />
+                  <span>Đăng ký bằng Google</span>
                 </button>
               </div>
-            </div>
+            </form>
+          )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-[#B83B2A] hover:bg-[#9E2F20] text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all mt-2"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              ) : (
-                <span>Đăng nhập</span>
-              )}
-            </button>
+          {/* 3. MÀN HÌNH XÁC THỰC EMAIL OTP */}
+          {mode === 'verify-otp' && (
+            <form onSubmit={handleVerifyOtpSubmit} className="space-y-5">
+              <SoftPillInput
+                id="soft-verify-otp"
+                label="Mã OTP 6 ký tự"
+                type="text"
+                maxLength={6}
+                value={otpToken}
+                onChange={(e) => setOtpToken(e.target.value.toUpperCase())}
+                placeholder="VD: 8BF4A2"
+                autoFocus
+                required
+                icon={<KeyRound className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                inputClassName="font-mono font-bold tracking-[0.3em] text-[var(--soft-accent)]"
+              />
 
-            {/* Phân cách hoặc tiếp tục với Google */}
-            <div className="relative my-3 flex items-center justify-center">
-              <div className="border-t border-[#E2D9D0] w-full" />
-              <span className="bg-[#FFFFFF] px-2.5 text-[11px] font-semibold text-[#7A706C] uppercase tracking-wider shrink-0">
-                Hoặc
-              </span>
-              <div className="border-t border-[#E2D9D0] w-full" />
-            </div>
+              <SoftCircularCta
+                isLoading={isLoading}
+                disabled={otpToken.trim().length < 6}
+                showCheckIcon
+                label="Kích hoạt tài khoản"
+              />
 
-            {/* Nút Đăng Nhập Google */}
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => triggerGoogleLogin()}
-              className="w-full h-12 rounded-xl font-semibold text-sm bg-[#FFFFFF] hover:bg-[#F6F3EE] border border-[#E2D9D0] text-[#231F1E] flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all"
-            >
-              <svg className="w-4.5 h-4.5 shrink-0" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12c0 2.03.45 3.84 1.25 5.42l4.03-3.15Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"
-                />
-              </svg>
-              <span>Đăng nhập bằng Google</span>
-            </button>
+              <div className="flex items-center justify-between border-t border-[var(--soft-divider)] pt-3.5 text-[12px] text-[var(--soft-text-muted)]">
+                <button
+                  type="button"
+                  onClick={() => switchAuthMode('login')}
+                  className="flex items-center gap-1 hover:text-[var(--soft-text)] transition-colors cursor-pointer"
+                >
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Quay lại</span>
+                </button>
 
-            <div className="text-center pt-2">
-              <span className="text-xs text-[#7A706C]">Chưa có tài khoản? </span>
-              <button
-                type="button"
-                onClick={() => setMode('signup')}
-                className="text-xs font-semibold text-[#B83B2A] hover:text-[#9E2F20] hover:underline transition-colors cursor-pointer"
-              >
-                Đăng ký ngay
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* 2. MÀN HÌNH ĐĂNG KÝ */}
-        {mode === 'signup' && (
-          <form onSubmit={handleSignUpSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">Họ và tên</label>
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  value={fullName}
-                  onChange={(e) => setFullName(e.target.value)}
-                  placeholder="Nguyễn Văn A"
-                  required
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <User className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+                <button
+                  type="button"
+                  onClick={handleResendOtp}
+                  disabled={isLoading || countdown > 0}
+                  className="flex items-center gap-1.5 font-medium text-[var(--soft-accent)] hover:opacity-80 disabled:opacity-50 transition-opacity cursor-pointer disabled:cursor-not-allowed"
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${countdown > 0 ? 'animate-spin' : ''}`} />
+                  <span>{countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại mã'}</span>
+                </button>
               </div>
-            </div>
+            </form>
+          )}
 
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">Email</label>
-              <div className="relative flex items-center">
-                <input
+          {/* 4. MÀN HÌNH QUÊN MẬT KHẨU */}
+          {mode === 'forgot-password' && (
+            <form onSubmit={handleForgotPasswordSubmit} className="space-y-5">
+              <div className="space-y-2">
+                <SoftPillInput
+                  id="soft-forgot-email"
+                  label="Email tài khoản"
                   type="email"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   placeholder="email@domain.com"
+                  autoComplete="email"
+                  autoFocus
                   required
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
+                  icon={<Mail className="h-[18px] w-[18px]" strokeWidth={1.75} />}
                 />
-                <Mail className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+                <p className="px-2 text-center text-[11px] text-[var(--soft-text-muted)]">
+                  Hệ thống sẽ gửi mã OTP 6 ký tự đến địa chỉ email này.
+                </p>
               </div>
-            </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">
-                Mật khẩu <span className="text-[#7A706C] font-normal">(tối thiểu 10 ký tự)</span>
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Tối thiểu 10 ký tự bảo mật"
-                  required
-                  minLength={10}
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 pr-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <Lock className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+              <SoftCircularCta
+                isLoading={isLoading}
+                disabled={!email.trim()}
+                label="Gửi mã OTP"
+              />
+
+              <div className="flex justify-center border-t border-[var(--soft-divider)] pt-3.5">
                 <button
                   type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  className="absolute right-3.5 text-[#7A706C] hover:text-[#231F1E] cursor-pointer"
-                  title={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  onClick={() => switchAuthMode('login')}
+                  className="flex items-center gap-1.5 text-[12px] font-medium text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] transition-colors cursor-pointer"
                 >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Quay lại đăng nhập</span>
                 </button>
               </div>
-            </div>
+            </form>
+          )}
 
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-[#B83B2A] hover:bg-[#9E2F20] text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all mt-2"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              ) : (
-                <span>Tạo tài khoản</span>
-              )}
-            </button>
-
-            {/* Phân cách hoặc tiếp tục với Google */}
-            <div className="relative my-3 flex items-center justify-center">
-              <div className="border-t border-[#E2D9D0] w-full" />
-              <span className="bg-[#FFFFFF] px-2.5 text-[11px] font-semibold text-[#7A706C] uppercase tracking-wider shrink-0">
-                Hoặc
-              </span>
-              <div className="border-t border-[#E2D9D0] w-full" />
-            </div>
-
-            {/* Nút Đăng Ký Google */}
-            <button
-              type="button"
-              disabled={isLoading}
-              onClick={() => triggerGoogleLogin()}
-              className="w-full h-12 rounded-xl font-semibold text-sm bg-[#FFFFFF] hover:bg-[#F6F3EE] border border-[#E2D9D0] text-[#231F1E] flex items-center justify-center gap-3 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all"
-            >
-              <svg className="w-4.5 h-4.5 shrink-0" viewBox="0 0 24 24">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.1-6.72-4.93H1.25v3.15C3.26 21.36 7.36 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.27c-.25-.72-.38-1.49-.38-2.27s.13-1.55.38-2.27V6.58H1.25C.45 8.16 0 9.97 0 12c0 2.03.45 3.84 1.25 5.42l4.03-3.15Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.36 0 3.26 2.64 1.25 6.58l4.03 3.15c.95-2.83 3.6-4.98 6.72-4.98Z"
-                />
-              </svg>
-              <span>Đăng ký bằng Google</span>
-            </button>
-
-            <div className="text-center pt-2">
-              <span className="text-xs text-[#7A706C]">Đã có tài khoản? </span>
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className="text-xs font-semibold text-[#B83B2A] hover:text-[#9E2F20] hover:underline transition-colors cursor-pointer"
-              >
-                Đăng nhập
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* 3. MÀN HÌNH XÁC THỰC EMAIL OTP */}
-        {mode === 'verify-otp' && (
-          <form onSubmit={handleVerifyOtpSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">
-                Mã OTP 6 ký tự
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={otpToken}
-                  onChange={(e) => setOtpToken(e.target.value.toUpperCase())}
-                  placeholder="VD: 8BF4A2"
-                  required
-                  autoFocus
-                  className="w-full tracking-[0.3em] font-mono font-bold bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 text-sm text-[#B83B2A] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <KeyRound className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
-              </div>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading || otpToken.length < 6}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-[#B83B2A] hover:bg-[#9E2F20] text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Kích hoạt tài khoản</span>
-                </>
-              )}
-            </button>
-
-            <div className="flex items-center justify-between text-xs text-[#7A706C] pt-2 border-t border-[#E2D9D0]">
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className="flex items-center gap-1 hover:text-[#231F1E] transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Quay lại</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResendOtp}
-                disabled={isLoading || countdown > 0}
-                className="flex items-center gap-1.5 text-[#B83B2A] hover:text-[#9E2F20] disabled:text-[#7A706C]/60 transition-colors cursor-pointer disabled:cursor-not-allowed"
-              >
-                <RotateCcw className={`w-3.5 h-3.5 ${countdown > 0 ? 'animate-spin' : ''}`} />
-                <span>{countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại mã'}</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* 4. MÀN HÌNH QUÊN MẬT KHẨU */}
-        {mode === 'forgot-password' && (
-          <form onSubmit={handleForgotPasswordSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1.5">
-                Email tài khoản
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="email@domain.com"
-                  required
-                  autoFocus
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-3 pl-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <Mail className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
-              </div>
-              <p className="text-[11px] text-[#7A706C] mt-1.5">
-                Hệ thống sẽ gửi mã OTP 6 ký tự đến địa chỉ email này.
-              </p>
-            </div>
-
-            <button
-              type="submit"
-              disabled={isLoading || !email.trim()}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-[#B83B2A] hover:bg-[#9E2F20] text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all mt-2"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              ) : (
-                <span>Gửi mã OTP</span>
-              )}
-            </button>
-
-            <div className="text-center pt-2">
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className="text-xs text-[#7A706C] hover:text-[#231F1E] transition-colors flex items-center justify-center gap-1 mx-auto cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Quay lại đăng nhập</span>
-              </button>
-            </div>
-          </form>
-        )}
-
-        {/* 5. MÀN HÌNH ĐẶT LẠI MẬT KHẨU */}
-        {mode === 'reset-password' && (
-          <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
-            {/* Thẻ hiển thị Email đã gửi mã */}
-            <div className="p-3 rounded-xl bg-[#FDF2F0] border border-[#B83B2A]/25 flex items-center justify-between text-xs">
-              <div className="flex items-center gap-2 truncate">
-                <Mail className="w-4 h-4 text-[#B83B2A] shrink-0" />
-                <span className="text-[#7A706C]">Đã gửi mã tới: </span>
-                <span className="text-[#B83B2A] font-semibold truncate font-mono">{targetEmail || email}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => setMode('forgot-password')}
-                className="text-[#B83B2A] hover:text-[#9E2F20] font-medium shrink-0 cursor-pointer ml-2 hover:underline"
-              >
-                Đổi email
-              </button>
-            </div>
-
-            {/* 1. Khung nhập Token OTP */}
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1">
-                Mã OTP (6 ký tự)
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type="text"
-                  maxLength={6}
-                  value={otpToken}
-                  onChange={(e) => setOtpToken(e.target.value.toUpperCase())}
-                  placeholder="VD: 8BF4A2"
-                  required
-                  autoFocus
-                  className="w-full tracking-[0.35em] font-mono font-bold bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-2.5 pl-11 text-sm text-[#B83B2A] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <KeyRound className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
-              </div>
-            </div>
-
-            {/* 2. Ô Mật khẩu mới */}
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1">
-                Mật khẩu mới <span className="text-[#7A706C] font-normal">(≥ 10 ký tự)</span>
-              </label>
-              <div className="relative flex items-center">
-                <input
-                  type={showNewPassword ? 'text' : 'password'}
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Nhập mật khẩu mới an toàn"
-                  required
-                  minLength={10}
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-2.5 pl-11 pr-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
-                />
-                <Lock className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+          {/* 5. MÀN HÌNH ĐẶT LẠI MẬT KHẨU */}
+          {mode === 'reset-password' && (
+            <form onSubmit={handleResetPasswordSubmit} className="space-y-3.5">
+              {/* Target email recessed pill */}
+              <div className="soft-inset flex items-center justify-between gap-2 rounded-full px-4 py-2 text-[11.5px]">
+                <div className="flex min-w-0 items-center gap-1.5">
+                  <Mail className="h-3.5 w-3.5 shrink-0 text-[var(--soft-accent)]" />
+                  <span className="truncate font-mono font-medium text-[var(--soft-text)]">
+                    {targetEmail || email}
+                  </span>
+                </div>
                 <button
                   type="button"
-                  onClick={() => setShowNewPassword((prev) => !prev)}
-                  className="absolute right-3.5 text-[#7A706C] hover:text-[#231F1E] cursor-pointer"
-                  title={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  onClick={() => switchAuthMode('forgot-password')}
+                  className="shrink-0 font-semibold text-[var(--soft-accent)] hover:underline cursor-pointer"
                 >
-                  {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  Đổi email
                 </button>
               </div>
-            </div>
 
-            {/* 3. Ô Xác nhận mật khẩu mới */}
-            <div>
-              <label className="block text-xs font-semibold text-[#231F1E] mb-1">
-                Xác nhận mật khẩu mới
-              </label>
-              <div className="relative flex items-center">
-                <input
+              <SoftPillInput
+                id="soft-reset-otp"
+                label="Mã OTP (6 ký tự)"
+                type="text"
+                maxLength={6}
+                value={otpToken}
+                onChange={(e) => setOtpToken(e.target.value.toUpperCase())}
+                placeholder="VD: 8BF4A2"
+                autoFocus
+                required
+                icon={<KeyRound className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                inputClassName="font-mono font-bold tracking-[0.3em] text-[var(--soft-accent)]"
+              />
+
+              <SoftPillInput
+                id="soft-reset-new-password"
+                label="Mật khẩu mới (≥ 10 ký tự)"
+                type={showNewPassword ? 'text' : 'password'}
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="Nhập mật khẩu mới an toàn"
+                autoComplete="new-password"
+                required
+                minLength={10}
+                icon={<Lock className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                trailing={
+                  <button
+                    type="button"
+                    onClick={() => setShowNewPassword((prev) => !prev)}
+                    className="p-1 text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] transition-colors cursor-pointer"
+                    title={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    aria-label={showNewPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  >
+                    {showNewPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                }
+              />
+
+              <div>
+                <SoftPillInput
+                  id="soft-reset-confirm-password"
+                  label="Xác nhận mật khẩu mới"
                   type={showConfirmPassword ? 'text' : 'password'}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="Nhập lại mật khẩu mới"
+                  autoComplete="new-password"
                   required
                   minLength={10}
-                  className="w-full bg-[#FFFFFF] hover:bg-[#F6F3EE]/60 focus:bg-[#FFFFFF] border border-[#E2D9D0] focus:border-[#B83B2A] focus:ring-1 focus:ring-[#B83B2A]/30 rounded-xl px-4 py-2.5 pl-11 pr-11 text-sm text-[#231F1E] placeholder:text-[#7A706C]/60 outline-none transition-all"
+                  icon={<ShieldCheck className="h-[18px] w-[18px]" strokeWidth={1.75} />}
+                  trailing={
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((prev) => !prev)}
+                      className="p-1 text-[var(--soft-text-muted)] hover:text-[var(--soft-text)] transition-colors cursor-pointer"
+                      title={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                      aria-label={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  }
                 />
-                <ShieldCheck className="w-4 h-4 text-[#7A706C] absolute left-3.5 pointer-events-none" />
+                {confirmPassword && newPassword !== confirmPassword && (
+                  <p className="mt-1.5 px-3 text-[11px] font-medium text-[var(--soft-danger)]">
+                    Mật khẩu xác nhận chưa khớp.
+                  </p>
+                )}
+              </div>
+
+              <div className="pt-1">
+                <SoftCircularCta
+                  isLoading={isLoading}
+                  disabled={
+                    otpToken.trim().length < 6 ||
+                    newPassword.trim().length < 10 ||
+                    newPassword !== confirmPassword
+                  }
+                  showCheckIcon
+                  label="Cập nhật mật khẩu"
+                />
+              </div>
+
+              <div className="flex items-center justify-between border-t border-[var(--soft-divider)] pt-3 text-[12px] text-[var(--soft-text-muted)]">
                 <button
                   type="button"
-                  onClick={() => setShowConfirmPassword((prev) => !prev)}
-                  className="absolute right-3.5 text-[#7A706C] hover:text-[#231F1E] cursor-pointer"
-                  title={showConfirmPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                  onClick={() => switchAuthMode('forgot-password')}
+                  className="flex items-center gap-1 hover:text-[var(--soft-text)] transition-colors cursor-pointer"
                 >
-                  {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  <ArrowLeft className="h-3.5 w-3.5" />
+                  <span>Quay lại</span>
+                </button>
+
+                <button
+                  type="button"
+                  onClick={handleResendResetOtp}
+                  disabled={isLoading || countdown > 0}
+                  className="flex items-center gap-1.5 font-medium text-[var(--soft-accent)] hover:opacity-80 disabled:opacity-50 transition-opacity cursor-pointer disabled:cursor-not-allowed"
+                  title={
+                    countdown > 0
+                      ? `Vui lòng đợi ${countdown} giây để gửi lại`
+                      : 'Gửi lại mã xác nhận qua email'
+                  }
+                >
+                  <RotateCcw className={`h-3.5 w-3.5 ${countdown > 0 ? 'animate-spin' : ''}`} />
+                  <span>{countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại mã'}</span>
                 </button>
               </div>
-              {confirmPassword && newPassword !== confirmPassword && (
-                <p className="text-[11px] text-rose-500 mt-1">Mật khẩu xác nhận chưa khớp.</p>
-              )}
-            </div>
-
-            {/* Nút submit xác nhận đổi mật khẩu */}
-            <button
-              type="submit"
-              disabled={isLoading || otpToken.length < 6 || newPassword.length < 10 || newPassword !== confirmPassword}
-              className="w-full h-12 rounded-xl font-bold text-sm bg-[#B83B2A] hover:bg-[#9E2F20] text-white flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-sm active:scale-98 transition-all mt-2"
-            >
-              {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-white" />
-              ) : (
-                <>
-                  <CheckCircle2 className="w-4 h-4" />
-                  <span>Cập nhật mật khẩu</span>
-                </>
-              )}
-            </button>
-
-            {/* Hàng điều hướng: Quay lại & Nút gửi lại mail sau 60s */}
-            <div className="flex items-center justify-between text-xs text-[#7A706C] pt-2 border-t border-[#E2D9D0]">
-              <button
-                type="button"
-                onClick={() => setMode('forgot-password')}
-                className="flex items-center gap-1 hover:text-[#231F1E] transition-colors cursor-pointer"
-              >
-                <ArrowLeft className="w-3.5 h-3.5" />
-                <span>Quay lại</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={handleResendResetOtp}
-                disabled={isLoading || countdown > 0}
-                className="flex items-center gap-1.5 text-[#B83B2A] hover:text-[#9E2F20] disabled:text-[#7A706C]/60 transition-colors cursor-pointer disabled:cursor-not-allowed"
-                title={countdown > 0 ? `Vui lòng đợi ${countdown} giây để gửi lại` : 'Gửi lại mã xác nhận qua email'}
-              >
-                <RotateCcw className={`w-3.5 h-3.5 ${countdown > 0 ? 'animate-spin' : ''}`} />
-                <span>{countdown > 0 ? `Gửi lại sau ${countdown}s` : 'Gửi lại mã'}</span>
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+            </form>
+          )}
+        </div>
+      </motion.div>
     </div>
   );
 }

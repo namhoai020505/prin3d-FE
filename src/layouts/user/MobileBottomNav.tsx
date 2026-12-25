@@ -86,7 +86,6 @@ export default function MobileBottomNav() {
               key={item.label}
               to={item.to}
               onClick={(e) => handleNavClick(e, item.requiresAuth)}
-              viewTransition
               className={`flex min-h-[56px] flex-col items-center justify-center gap-1 rounded-xl px-1 text-[11px] font-bold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-400 ${
                 isActive
                   ? 'text-cyan-400 dark:text-cyan-400'

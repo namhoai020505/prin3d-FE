@@ -460,7 +460,7 @@ export default function QuoteModalV2({
     try {
       await paymentService.reconcilePaymentAttempt(paymentAttempt.id);
       setIsPaidSuccess(true);
-      toast.success('⚡ Đối soát thành công! Đơn hàng đã được xác nhận thanh toán.');
+      toast.success('Đối soát thành công! Đơn hàng đã được xác nhận thanh toán.');
     } catch (err: unknown) {
       const errorObj = err as { response?: { data?: { detail?: string; message?: string } } };
       const msg = errorObj.response?.data?.detail || errorObj.response?.data?.message || 'Không thể đối soát giao dịch.';
@@ -511,7 +511,7 @@ export default function QuoteModalV2({
         ) {
           isMounted = false;
           setIsPaidSuccess(true);
-          toast.success('🎉 Đã nhận được thanh toán! Đơn hàng đã được xác nhận.');
+          toast.success('Đã nhận được thanh toán! Đơn hàng đã được xác nhận.');
         }
       } catch {
         // Soft fail on polling interval
@@ -1298,7 +1298,7 @@ export default function QuoteModalV2({
                               const orderData = await orderService.getOrderById(createdOrder.id);
                               if (orderData && orderData.orderPaymentStatus === 'Paid') {
                                 setIsPaidSuccess(true);
-                                toast.success('🎉 Đơn hàng đã được xác nhận thanh toán!');
+                                toast.success('Đơn hàng đã được xác nhận thanh toán!');
                               } else {
                                 toast.info('Đang chờ đối soát từ ngân hàng. Vui lòng thử lại sau vài giây.');
                               }

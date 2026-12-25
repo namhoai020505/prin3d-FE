@@ -127,6 +127,11 @@ const QUICK_PRESETS = [
   },
 ];
 
+// Pure viewport-only showcase model displayed when the user has not selected or loaded any model yet.
+// Never injected into user Assets ("Tài sản") and cannot be downloaded or ordered for printing.
+const DEFAULT_SHOWCASE_GLB_URL = '/models/porsche-911-gt3-r-rennsport.glb';
+const DEFAULT_SHOWCASE_NAME = 'Porsche 911 GT3 R Rennsport (Mẫu trưng bày)';
+
 export default function Create3DStudio() {
   const location = useLocation();
   const locationState = location.state as {
@@ -142,7 +147,7 @@ export default function Create3DStudio() {
   const [promptText, setPromptText] = useState('');
   const [generationError, setGenerationError] = useState('');
   const [nsfwError, setNsfwError] = useState<string | null>(null);
-  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(false);
+  const [isLeftPanelOpen, setIsLeftPanelOpen] = useState(true);
   const [isRightPanelOpen, setIsRightPanelOpen] = useState(false);
 
   // Local 3D File loading & metrics states
@@ -157,15 +162,15 @@ export default function Create3DStudio() {
     locationState?.modelName || AI_MODELS[0].name
   );
   const [isModelDropdownOpen, setIsModelDropdownOpen] = useState(false);
-  const [shouldTexture, setShouldTexture] = useState(false);
+  const [shouldTexture, setShouldTexture] = useState(true);
   const [faceCount, setFaceCount] = useState<FaceCount>(() =>
     locationState?.faceCount && FACE_COUNTS.includes(locationState.faceCount)
       ? locationState.faceCount
       : FACE_COUNTS[0]
   );
 
-  // Ground Grid & Viewport settings (Default hidden for clean PBR model presentation)
-  const [groundGridEnabled, setGroundGridEnabled] = useState(false);
+  // Ground Grid & Viewport settings (Auto-enabled so customers immediately see 3D scale & print bed)
+  const [groundGridEnabled, setGroundGridEnabled] = useState(true);
 
   // Image upload
   const [uploadedImage, setUploadedImage] = useState<string | null>(
@@ -1069,8 +1074,51 @@ export default function Create3DStudio() {
     };
   }, []);
 
+  // Stage heavy WebGL init + showcase GLB parsing just after first paint so the sidebar
+  // spring pill & panel reveal stay locked at 60 FPS with zero tab-switch stutter.
+  const [isViewportMounted, setIsViewportMounted] = useState(false);
+  const [isShowcaseReady, setIsShowcaseReady] = useState(false);
+
+  useEffect(() => {
+    let raf2 = 0;
+    const raf1 = window.requestAnimationFrame(() => {
+      raf2 = window.requestAnimationFrame(() => {
+        setIsViewportMounted(true);
+      });
+    });
+    const showcaseTimer = window.setTimeout(() => {
+      setIsShowcaseReady(true);
+    }, 240);
+    return () => {
+      window.cancelAnimationFrame(raf1);
+      if (raf2) window.cancelAnimationFrame(raf2);
+      window.clearTimeout(showcaseTimer);
+    };
+  }, []);
+
+  const resolvedUserGlbUrl =
+    activeModelBlobUrl ||
+    (activeModelMesh?.glbUrl && !activeModelMesh.glbUrl.startsWith('/api/')
+      ? activeModelMesh.glbUrl
+      : null);
+  const resolvedUserFiles = activeModelMesh?.localFiles || local3DFiles;
+  const hasUserModel = Boolean(
+    resolvedUserGlbUrl || (resolvedUserFiles && resolvedUserFiles.length > 0)
+  );
+  const shouldShowShowcase =
+    isShowcaseReady &&
+    !isGenerating &&
+    !activeModelMesh &&
+    !(local3DFiles && local3DFiles.length > 0);
+  const printableAsset = activeModelMesh || displayAssets[0] || null;
+  const viewportGlbUrl = hasUserModel
+    ? resolvedUserGlbUrl
+    : shouldShowShowcase
+      ? DEFAULT_SHOWCASE_GLB_URL
+      : null;
+
   return (
-    <div className="relative w-full h-screen overflow-hidden select-none bg-[#F6F3EE] text-[#231F1E] flex">
+    <div className="relative w-full h-screen overflow-hidden select-none bg-[#141413] text-[#231F1E] flex">
       {/* 3D Global Drag & Drop Overlay */}
       {isDragging3D && (
         <div className="fixed inset-0 z-50 bg-[#231F1E]/50 backdrop-blur-sm flex items-center justify-center p-8 pointer-events-none">
@@ -1088,44 +1136,51 @@ export default function Create3DStudio() {
         </div>
       )}
 
-      {/* Three.js Viewport */}
-      <Studio3DViewport
-        faceCount={faceCount}
-        customFaceCountDisplay={displayFaceCount}
-        shouldTexture={shouldTexture}
-        groundGridEnabled={groundGridEnabled}
-        onToggleGroundGrid={() => setGroundGridEnabled((prev) => !prev)}
-        isLeftPanelOpen={isLeftPanelOpen}
-        isRightPanelOpen={isRightPanelOpen}
-        activeModelGlbUrl={activeModelBlobUrl || (activeModelMesh?.glbUrl && !activeModelMesh.glbUrl.startsWith('/api/') ? activeModelMesh.glbUrl : null)}
-        activeModelName={activeModelMesh?.name}
-        activeModelFiles={activeModelMesh?.localFiles || local3DFiles}
-        activeModelFileType={activeModelMesh?.fileType || activeFileType}
-        onModelMetricsCalculated={handleModelMetricsCalculated}
-        isGenerating={isGenerating}
-        showBoundingBox={showBoundingBox}
-        onToggleBoundingBox={() => setShowBoundingBox((prev) => !prev)}
-        meshScale={meshScale}
-        onBaseDimensionsCalculated={onBaseDimensionsCalculated}
-        isSlicingActive={isSlicingActive}
-        onToggleSlicing={() => setIsSlicingActive((prev) => !prev)}
-        slicingProgress={slicingProgress}
-        onSlicingProgressChange={handleSlicingProgressChange}
-        layerHeightMm={layerHeightMm}
-        isSimulatingPrint={isSimulatingPrint}
-        onToggleSimulatingPrint={toggleSimulatingPrint}
-        dimensionsYMm={dimensions.y}
-        isSupportActive={isSupportActive}
-        onToggleSupport={() => setIsSupportActive((prev) => !prev)}
-        supportType={supportType}
-        supportStrength={supportStrength}
-        adhesionType={adhesionType}
-        hasBrim={adhesionType === 'brim'}
-        activeAxis={activeAxis}
-      />
+      {/* Three.js Viewport (staged 2 frames after navigation for stutter-free transition) */}
+      {isViewportMounted ? (
+        <Studio3DViewport
+          faceCount={faceCount}
+          customFaceCountDisplay={displayFaceCount}
+          shouldTexture={shouldTexture}
+          groundGridEnabled={groundGridEnabled}
+          onToggleGroundGrid={() => setGroundGridEnabled((prev) => !prev)}
+          isLeftPanelOpen={isLeftPanelOpen}
+          isRightPanelOpen={isRightPanelOpen}
+          activeModelGlbUrl={viewportGlbUrl}
+          activeModelName={hasUserModel ? activeModelMesh?.name : DEFAULT_SHOWCASE_NAME}
+          activeModelFiles={hasUserModel ? resolvedUserFiles : null}
+          activeModelFileType={hasUserModel ? (activeModelMesh?.fileType || activeFileType) : 'glb'}
+          onModelMetricsCalculated={handleModelMetricsCalculated}
+          isGenerating={isGenerating}
+          showBoundingBox={showBoundingBox}
+          onToggleBoundingBox={() => setShowBoundingBox((prev) => !prev)}
+          meshScale={meshScale}
+          onBaseDimensionsCalculated={onBaseDimensionsCalculated}
+          isSlicingActive={isSlicingActive}
+          onToggleSlicing={() => setIsSlicingActive((prev) => !prev)}
+          slicingProgress={slicingProgress}
+          onSlicingProgressChange={handleSlicingProgressChange}
+          layerHeightMm={layerHeightMm}
+          isSimulatingPrint={isSimulatingPrint}
+          onToggleSimulatingPrint={toggleSimulatingPrint}
+          dimensionsYMm={dimensions.y}
+          isSupportActive={isSupportActive}
+          onToggleSupport={() => setIsSupportActive((prev) => !prev)}
+          supportType={supportType}
+          supportStrength={supportStrength}
+          adhesionType={adhesionType}
+          hasBrim={adhesionType === 'brim'}
+          activeAxis={activeAxis}
+        />
+      ) : (
+        <div className="w-full h-full bg-[#141413]" />
+      )}
 
-      {/* Left Column Stack */}
-      <div className="absolute top-5 left-4 z-20 flex flex-col gap-2.5 w-[330px] max-w-[calc(100%-2rem)] max-w-full overflow-y-auto overflow-x-hidden no-scrollbar pointer-events-auto pb-8 pt-1 [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none]">
+      {/* Left Column Stack — sits cleanly below top viewport toolbar & beside the Customer Floating Pill Rail */}
+      <div
+        style={{ animationDelay: '45ms' }}
+        className="absolute top-[74px] left-[72px] md:left-[var(--studio-rail-offset,96px)] z-20 flex flex-col gap-2.5 w-[330px] max-w-[calc(100vw_-_84px)] md:max-w-[calc(100vw_-_var(--studio-rail-offset,96px)_-_1rem)] max-h-[calc(100vh_-_5.25rem)] overflow-y-auto overflow-x-hidden no-scrollbar pointer-events-auto pb-6 pt-0.5 transition-[left] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] animate-[bentoPageIn_0.38s_cubic-bezier(0.22,1,0.36,1)_both]"
+      >
         {/* Panel 1: Tạo hình mô hình 3D (Thu gọn, không scroll cuộn) */}
         {isLeftPanelOpen ? (
           <div
@@ -1780,7 +1835,7 @@ export default function Create3DStudio() {
 
       {/* Right Floating Card: Assets & Inspector (Thu gọn, w-72, max-h-[420px]) */}
       {isRightPanelOpen ? (
-        <div className="absolute top-4 right-4 w-72 max-w-[88vw] max-h-[420px] bg-[#FFFFFF] border border-[#E2D9D0] rounded-xl flex flex-col z-20 shadow-lg text-[#231F1E] overflow-hidden transition-all duration-200">
+        <div className="absolute top-4 right-4 w-72 max-w-[88vw] max-h-[420px] bg-[#FFFFFF] border border-[#E2D9D0] rounded-xl flex flex-col z-20 shadow-lg text-[#231F1E] overflow-hidden transition-all duration-200 animate-[bentoPageIn_0.22s_cubic-bezier(0.22,1,0.36,1)_both]">
           {/* Header Tabs */}
           <div className="p-2.5 pb-2 flex items-center justify-between gap-1 border-b border-[#E2D9D0]">
             <div className="flex items-center gap-1">
@@ -2190,26 +2245,30 @@ export default function Create3DStudio() {
               <div className="flex flex-col">
                 <span className="text-[10px] text-[#7A706C]">Thể tích & Diện tích</span>
                 <span className="text-[#231F1E] font-medium text-[11px]">
-                  {volumeCm3} cm³ · {surfaceAreaCm2} cm²
+                  {printableAsset ? `${volumeCm3} cm³ · ${surfaceAreaCm2} cm²` : '—'}
                 </span>
               </div>
               <div className="flex flex-col items-end">
                 <span className="text-[10px] text-[#7A706C]">Tạm tính ({selectedMaterial})</span>
                 <span className="text-sm font-semibold text-[#B83B2A]">
-                  {liveTotalPriceVnd.toLocaleString('vi-VN')} đ
+                  {printableAsset ? `${liveTotalPriceVnd.toLocaleString('vi-VN')} đ` : '—'}
                 </span>
               </div>
             </div>
 
             <button
               type="button"
+              disabled={!printableAsset}
               onClick={() => {
-                setOrderTargetAsset(activeModelMesh || displayAssets[0] || null);
+                if (!printableAsset) return;
+                setOrderTargetAsset(printableAsset);
                 setIsPrintOrderModalOpen(true);
               }}
-              className="w-full py-2.5 px-3 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] text-xs font-semibold text-white flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] cursor-pointer"
+              className="w-full py-2.5 px-3 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] disabled:bg-[#E2D9D0] disabled:text-[#7A706C] disabled:cursor-not-allowed text-xs font-semibold text-white flex items-center justify-center gap-2 shadow-sm transition-all active:scale-[0.99] cursor-pointer"
             >
-              <span>Chốt Mẫu & Đặt In →</span>
+              <span>
+                {printableAsset ? 'Chốt Mẫu & Đặt In →' : 'Tạo hoặc tải mô hình để đặt in'}
+              </span>
             </button>
           </div>
         </div>

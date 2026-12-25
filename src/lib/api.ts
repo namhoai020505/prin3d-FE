@@ -1,5 +1,13 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from 'axios';
 import { toast } from 'react-toastify';
+
+declare module 'axios' {
+  export interface AxiosRequestConfig {
+    _retry?: boolean;
+    skipAuthRedirect?: boolean;
+    skipToast?: boolean;
+  }
+}
 import {
   clearAuthSession,
   getAccessToken,

@@ -493,7 +493,7 @@ export const FinancePage: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-full bg-[#090D14] text-white p-6 space-y-6">
+    <div className="min-h-full space-y-5">
       {/* Page Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-white/10 pb-5">
         <div>

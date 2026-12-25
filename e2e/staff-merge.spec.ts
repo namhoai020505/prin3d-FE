@@ -30,8 +30,19 @@ async function setup(page: Page, role?: string, tasks: unknown[] = []) {
 }
 
 async function openStudio(page: Page, right = true) {
-  await page.getByTitle('Mở bảng tạo hình', { exact: true }).click();
-  if (right) await page.getByTitle('Tài sản & Lớp (Mở bảng thông số)', { exact: true }).click();
+  const heading = page.getByRole('heading', { name: 'Tạo hình 3D', exact: true });
+  const leftToggle = page.getByTitle('Mở bảng tạo hình', { exact: true });
+  await expect(heading.or(leftToggle)).toBeVisible();
+  if (await leftToggle.isVisible()) {
+    await leftToggle.click();
+  }
+  await expect(heading).toBeVisible();
+  if (right) {
+    const rightToggle = page.getByTitle('Tài sản & Lớp (Mở bảng thông số)', { exact: true });
+    if (await rightToggle.isVisible()) {
+      await rightToggle.click();
+    }
+  }
 }
 
 test('legacy login opens the unified modal after navigation', async ({ page }) => {

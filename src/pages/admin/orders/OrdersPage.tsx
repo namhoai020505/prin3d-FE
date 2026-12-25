@@ -1,7 +1,9 @@
 import React, { useMemo, useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useLocation, useParams, useNavigate } from 'react-router-dom';
+import { RefreshCw, Search, X } from 'lucide-react';
 import { usePagedQuery } from '../../../hooks/usePagedQuery';
 import { adminOrderService, type OrderSummaryItem } from '../../../services/admin/adminOrderService';
+import { BentoReveal } from '../../../components/bento/BentoPrimitives';
 import { DataTable, type Column } from '../components/DataTable';
 import { Pagination } from '../components/Pagination';
 import { StatusBadge } from '../components/StatusBadge';
@@ -14,18 +16,27 @@ import {
   formatDateTime,
 } from './orderStatus';
 
+const QUICK_FULFILLMENT_TABS = [
+  { key: 'ALL', label: 'Tất cả' },
+  { key: 'PendingPayment', label: 'Chờ thanh toán' },
+  { key: 'AwaitingAssignment', label: 'Chờ gán xưởng' },
+  { key: 'InProduction', label: 'Đang sản xuất' },
+  { key: 'Shipped', label: 'Đang giao' },
+  { key: 'Delivered', label: 'Đã giao' },
+  { key: 'Cancelled', label: 'Đã hủy' },
+];
+
 export const OrdersPage: React.FC = () => {
   const { id: routeOrderId } = useParams<{ id?: string }>();
   const navigate = useNavigate();
+  const location = useLocation();
+  const portalBasePath = location.pathname.startsWith('/manager') ? '/manager' : '/admin';
 
   const [searchTerm, setSearchTerm] = useState('');
   const [fulfillmentFilter, setFulfillmentFilter] = useState('ALL');
   const [paymentFilter, setPaymentFilter] = useState('ALL');
-
-  // Cancel order modal target state
   const [cancelTarget, setCancelTarget] = useState<{ id: string; code: string } | null>(null);
 
-  // Use paged query
   const {
     data: rawOrders,
     loading,
@@ -41,10 +52,8 @@ export const OrdersPage: React.FC = () => {
     pageSize: 20,
   });
 
-  // Client-side filtering on current page
   const filteredOrders = useMemo(() => {
     return rawOrders.filter((order) => {
-      // Search term
       if (searchTerm.trim()) {
         const query = searchTerm.toLowerCase().trim();
         const codeMatch = order.orderCode?.toLowerCase().includes(query);
@@ -53,7 +62,6 @@ export const OrdersPage: React.FC = () => {
         if (!codeMatch && !nameMatch && !phoneMatch) return false;
       }
 
-      // Fulfillment
       if (fulfillmentFilter !== 'ALL') {
         const fStatus = order.fulfillmentStatus || order.status;
         if (fStatus?.toLowerCase() !== fulfillmentFilter.toLowerCase()) {
@@ -61,7 +69,6 @@ export const OrdersPage: React.FC = () => {
         }
       }
 
-      // Payment
       if (paymentFilter !== 'ALL') {
         const pStatus = order.orderPaymentStatus || 'Unpaid';
         if (pStatus.toLowerCase() !== paymentFilter.toLowerCase()) {
@@ -74,11 +81,11 @@ export const OrdersPage: React.FC = () => {
   }, [rawOrders, searchTerm, fulfillmentFilter, paymentFilter]);
 
   const handleOpenDetail = (orderId: string) => {
-    navigate(`/admin/orders/${orderId}`);
+    navigate(`${portalBasePath}/orders/${orderId}`);
   };
 
   const handleCloseDetail = () => {
-    navigate('/admin/orders');
+    navigate(`${portalBasePath}/orders`);
   };
 
   const columns: Column<OrderSummaryItem>[] = [
@@ -87,8 +94,12 @@ export const OrdersPage: React.FC = () => {
       header: 'Mã đơn',
       render: (item) => (
         <button
-          onClick={() => handleOpenDetail(item.id)}
-          className="font-mono text-cyan-400 hover:text-cyan-300 font-semibold hover:underline text-left cursor-pointer"
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            handleOpenDetail(item.id);
+          }}
+          className="font-mono font-semibold text-[var(--bento-accent)] hover:underline text-left cursor-pointer"
         >
           {item.orderCode}
         </button>
@@ -99,10 +110,10 @@ export const OrdersPage: React.FC = () => {
       header: 'Khách hàng',
       render: (item) => (
         <div>
-          <div className="font-medium text-slate-200">
+          <div className="font-semibold text-[var(--bento-ink)]">
             {item.receiverName || 'Khách vãng lai'}
           </div>
-          <div className="text-[11px] text-slate-400 font-mono">
+          <div className="font-mono text-[11px] text-[var(--bento-muted)]">
             {item.receiverPhone || '—'}
           </div>
         </div>
@@ -132,7 +143,7 @@ export const OrdersPage: React.FC = () => {
       className: 'text-right',
       headerClassName: 'text-right',
       render: (item) => (
-        <span className="font-mono font-semibold text-slate-100">
+        <span className="font-mono font-semibold text-[var(--bento-ink)] tabular-nums">
           {formatVND(item.totalVnd || item.subtotalVnd || 0)}
         </span>
       ),
@@ -141,7 +152,7 @@ export const OrdersPage: React.FC = () => {
       key: 'createdAt',
       header: 'Ngày tạo',
       render: (item) => (
-        <span className="text-slate-400 text-xs">
+        <span className="text-xs text-[var(--bento-muted)] tabular-nums">
           {formatDateTime(item.createdAtUtc)}
         </span>
       ),
@@ -157,16 +168,24 @@ export const OrdersPage: React.FC = () => {
         return (
           <div className="flex items-center justify-center gap-2">
             <button
-              onClick={() => handleOpenDetail(item.id)}
-              className="px-2.5 py-1 text-xs font-medium rounded-lg bg-slate-800 hover:bg-slate-700 text-cyan-400 border border-slate-700 transition-colors cursor-pointer"
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleOpenDetail(item.id);
+              }}
+              className="rounded-full border border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] px-3 py-1 text-xs font-medium text-[var(--bento-ink)] hover:bg-[var(--bento-inset)] transition-colors cursor-pointer"
               title="Xem chi tiết đơn"
             >
               Chi tiết
             </button>
             {canCancel && (
               <button
-                onClick={() => setCancelTarget({ id: item.id, code: item.orderCode })}
-                className="px-2 py-1 text-xs font-medium rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 border border-rose-500/30 transition-colors cursor-pointer"
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setCancelTarget({ id: item.id, code: item.orderCode });
+                }}
+                className="rounded-full bg-[var(--bento-rose-soft)] px-3 py-1 text-xs font-medium text-[var(--bento-accent)] hover:opacity-85 transition-opacity cursor-pointer"
                 title="Hủy đơn hàng"
               >
                 Hủy
@@ -178,118 +197,130 @@ export const OrdersPage: React.FC = () => {
     },
   ];
 
+  const hasFilters = Boolean(searchTerm || fulfillmentFilter !== 'ALL' || paymentFilter !== 'ALL');
+
   return (
-    <div className="space-y-6">
-      {/* Title & Stats */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-white flex items-center gap-2.5">
-            <span>📦</span> Quản lý Đơn hàng
-          </h1>
-          <p className="text-xs text-slate-400 mt-1">
-            Theo dõi tiến độ sản xuất, trạng thái vận hành và quản lý yêu cầu hủy đơn trên toàn sàn
-          </p>
-        </div>
+    <div className="space-y-5">
+      {/* Haven Estates 2-Tier Bento Filter Card */}
+      <BentoReveal index={0}>
+        <div className="bento-card p-4 sm:p-5 space-y-3.5">
+          {/* Tier 1: Segmented Status Tabs + Refresh */}
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-full bg-[var(--bento-inset)] p-1">
+              {QUICK_FULFILLMENT_TABS.map((tab) => {
+                const active = fulfillmentFilter === tab.key;
+                return (
+                  <button
+                    key={tab.key}
+                    type="button"
+                    onClick={() => setFulfillmentFilter(tab.key)}
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-medium whitespace-nowrap transition-colors cursor-pointer ${
+                      active
+                        ? 'bg-[var(--bento-surface)] text-[var(--bento-ink)] font-semibold shadow-xs'
+                        : 'text-[var(--bento-muted)] hover:text-[var(--bento-ink)]'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
 
-        <div className="flex items-center gap-3">
-          <button
-            onClick={() => refetch()}
-            className="px-3.5 py-2 text-xs font-medium text-slate-300 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg transition-colors flex items-center gap-1.5 shadow-sm cursor-pointer"
-          >
-            <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
-            </svg>
-            Làm mới
-          </button>
-        </div>
-      </div>
-
-      {/* Filter Bar */}
-      <div className="rounded-xl border border-slate-800 bg-[#0d131f] p-4 flex flex-col md:flex-row gap-3 items-center justify-between shadow-sm">
-        <div className="flex-1 w-full md:w-auto relative">
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            placeholder="Tìm theo mã đơn (TB-...), tên khách, số điện thoại..."
-            className="w-full pl-9 pr-4 py-2 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-100 placeholder-slate-500 focus:outline-none focus:border-cyan-500 transition-colors"
-          />
-          <svg className="w-4 h-4 text-slate-500 absolute left-3 top-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-        </div>
-
-        <div className="flex flex-wrap gap-3 w-full md:w-auto">
-          <select
-            value={fulfillmentFilter}
-            onChange={(e) => setFulfillmentFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-cyan-500 transition-colors"
-          >
-            <option value="ALL">Vận hành: Tất cả</option>
-            <option value="PendingPayment">Chờ thanh toán</option>
-            <option value="AwaitingAssignment">Chờ gán xưởng</option>
-            <option value="InProduction">Đang sản xuất</option>
-            <option value="Shipped">Đang giao</option>
-            <option value="Delivered">Đã giao</option>
-            <option value="Cancelled">Đã hủy</option>
-          </select>
-
-          <select
-            value={paymentFilter}
-            onChange={(e) => setPaymentFilter(e.target.value)}
-            className="px-3 py-2 text-xs rounded-lg bg-slate-900 border border-slate-700 text-slate-200 focus:outline-none focus:border-cyan-500 transition-colors"
-          >
-            <option value="ALL">Thanh toán: Tất cả</option>
-            <option value="Unpaid">Chưa thanh toán</option>
-            <option value="Paid">Đã thanh toán</option>
-            <option value="Refunding">Đang hoàn tiền</option>
-            <option value="Refunded">Đã hoàn tiền</option>
-          </select>
-
-          {(searchTerm || fulfillmentFilter !== 'ALL' || paymentFilter !== 'ALL') && (
             <button
-              onClick={() => {
-                setSearchTerm('');
-                setFulfillmentFilter('ALL');
-                setPaymentFilter('ALL');
-              }}
-              className="px-2.5 py-2 text-xs font-medium text-slate-400 hover:text-slate-200 transition-colors cursor-pointer"
+              type="button"
+              onClick={() => refetch()}
+              className="bento-solid-btn inline-flex h-9 items-center gap-1.5 rounded-full bg-[var(--bento-active-bg)] px-4 text-xs font-semibold text-[var(--bento-active-fg)] hover:opacity-90 transition-opacity cursor-pointer"
             >
-              Xóa bộ lọc
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              <span>Làm mới</span>
             </button>
-          )}
-        </div>
-      </div>
+          </div>
 
-      {searchTerm && (
-        <div className="text-[11px] text-slate-400 italic">
-          * Đang tìm kiếm nhanh trên 20 bản ghi của trang hiện tại. Chuyển trang để tìm các đơn khác.
-        </div>
-      )}
+          {/* Tier 2: Search Input + Payment Filter + Summary */}
+          <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between border-t border-[var(--bento-border)] pt-3.5">
+            <div className="relative flex-1 max-w-md">
+              <Search className="pointer-events-none absolute left-3.5 top-2.5 h-4 w-4 text-[var(--bento-muted)]" />
+              <input
+                type="text"
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                placeholder="Tìm theo mã đơn (TB-...), tên khách, số điện thoại..."
+                className="h-9 w-full rounded-full border border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] pl-10 pr-8 text-xs text-[var(--bento-ink)] placeholder:text-[var(--bento-muted)] outline-none focus:border-[var(--bento-ink)] transition-colors"
+              />
+              {searchTerm && (
+                <button
+                  type="button"
+                  onClick={() => setSearchTerm('')}
+                  className="absolute right-2.5 top-2.5 text-[var(--bento-muted)] hover:text-[var(--bento-ink)] cursor-pointer"
+                  aria-label="Xóa từ khóa"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
 
-      {/* Main Table */}
-      <DataTable<OrderSummaryItem>
-        columns={columns}
-        data={filteredOrders}
-        loading={loading}
-        error={error}
-        keyExtractor={(item) => item.id}
-        onRowClick={(item) => handleOpenDetail(item.id)}
-        emptyTitle="Không có đơn hàng nào"
-        emptyDescription="Không tìm thấy đơn hàng nào phù hợp với bộ lọc."
-      />
+            <div className="flex flex-wrap items-center gap-2.5">
+              <select
+                value={paymentFilter}
+                onChange={(e) => setPaymentFilter(e.target.value)}
+                className="h-9 rounded-full border border-[var(--bento-border-strong)] bg-[var(--bento-surface-soft)] px-3.5 text-xs font-medium text-[var(--bento-ink)] outline-none cursor-pointer"
+              >
+                <option value="ALL">Thanh toán: Tất cả</option>
+                <option value="Unpaid">Chưa thanh toán</option>
+                <option value="Paid">Đã thanh toán</option>
+                <option value="Refunding">Đang hoàn tiền</option>
+                <option value="Refunded">Đã hoàn tiền</option>
+              </select>
+
+              {hasFilters && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSearchTerm('');
+                    setFulfillmentFilter('ALL');
+                    setPaymentFilter('ALL');
+                  }}
+                  className="h-9 rounded-full px-3 text-xs font-medium text-[var(--bento-accent)] hover:bg-[var(--bento-rose-soft)] transition-colors cursor-pointer"
+                >
+                  Xóa bộ lọc
+                </button>
+              )}
+
+              <span className="ml-1 text-xs text-[var(--bento-muted)] font-mono tabular-nums">
+                <strong className="text-[var(--bento-ink)]">{filteredOrders.length}</strong> đơn trên trang {page}
+              </span>
+            </div>
+          </div>
+        </div>
+      </BentoReveal>
+
+      {/* Main Bento Table */}
+      <BentoReveal index={1}>
+        <DataTable<OrderSummaryItem>
+          columns={columns}
+          data={filteredOrders}
+          loading={loading}
+          error={error}
+          keyExtractor={(item) => item.id}
+          onRowClick={(item) => handleOpenDetail(item.id)}
+          emptyTitle="Không có đơn hàng nào"
+          emptyDescription="Không tìm thấy đơn hàng nào phù hợp với bộ lọc."
+        />
+      </BentoReveal>
 
       {/* Pagination */}
-      <Pagination
-        page={page}
-        hasNextPage={hasNextPage}
-        hasPrevPage={hasPrevPage}
-        onPrev={prevPage}
-        onNext={nextPage}
-        pageSize={20}
-        totalItemsOnPage={filteredOrders.length}
-        disabled={loading}
-      />
+      <BentoReveal index={2}>
+        <Pagination
+          page={page}
+          hasNextPage={hasNextPage}
+          hasPrevPage={hasPrevPage}
+          onPrev={prevPage}
+          onNext={nextPage}
+          pageSize={20}
+          totalItemsOnPage={filteredOrders.length}
+          disabled={loading}
+        />
+      </BentoReveal>
 
       {/* Order Detail Drawer */}
       <OrderDetailDrawer
@@ -314,4 +345,3 @@ export const OrdersPage: React.FC = () => {
 };
 
 export default OrdersPage;
-

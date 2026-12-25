@@ -32,64 +32,71 @@ export function DataTable<T>({
   emptyDescription,
 }: DataTableProps<T>) {
   if (loading) {
-    return <TableSkeleton rows={6} columns={columns.length} />;
+    return (
+      <div className="bento-card overflow-hidden">
+        <TableSkeleton rows={6} columns={columns.length} />
+      </div>
+    );
   }
 
   if (error) {
     return (
-      <div className="p-8 text-center bg-rose-950/20 border border-rose-500/30 rounded-2xl m-4 text-rose-300">
-        <p className="font-bold text-sm mb-1">Lỗi khi tải dữ liệu</p>
-        <p className="text-xs text-rose-400">{error}</p>
+      <div className="bento-card border-[var(--bento-accent)]/30 bg-[var(--bento-rose-soft)] p-8 text-center text-[var(--bento-accent)]">
+        <p className="mb-1 text-sm font-semibold">Lỗi khi tải dữ liệu</p>
+        <p className="text-xs opacity-90">{error}</p>
       </div>
     );
   }
 
   if (data.length === 0) {
     return (
-      <div className="p-6">
+      <div className="bento-card p-6">
         <EmptyState title={emptyTitle} description={emptyDescription} />
       </div>
     );
   }
 
   return (
-    <div className="w-full overflow-x-auto">
-      <table className="w-full text-left text-xs border-collapse">
-        <thead>
-          <tr className="border-b border-white/10 bg-[#0B0F17]/90 text-[11px] font-bold uppercase tracking-wider text-slate-400 sticky top-0 z-10 backdrop-blur-md">
-            {columns.map((col) => (
-              <th
-                key={col.key}
-                className={`py-3.5 px-4 font-bold ${col.headerClassName || ''}`}
-              >
-                {col.header}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-white/5 text-slate-200">
-          {data.map((item, idx) => (
-            <tr
-              key={keyExtractor(item, idx)}
-              onClick={() => onRowClick?.(item)}
-              className={`transition-colors group ${
-                onRowClick ? 'cursor-pointer hover:bg-white/[0.04]' : 'hover:bg-white/[0.02]'
-              }`}
-            >
+    <div className="bento-card w-full overflow-hidden">
+      <div className="w-full overflow-x-auto">
+        <table className="w-full border-collapse text-left text-xs">
+          <thead>
+            <tr className="sticky top-0 z-10 border-b border-[var(--bento-border)] bg-[var(--bento-surface-soft)] text-[11px] font-semibold tracking-wide text-[var(--bento-muted)]">
               {columns.map((col) => (
-                <td key={col.key} className={`py-3 px-4 ${col.className || ''}`}>
-                  {col.render
-                    ? col.render(item, idx)
-                    : String((item as Record<string, unknown>)[col.key] ?? '')}
-                </td>
+                <th
+                  key={col.key}
+                  className={`px-5 py-3.5 font-semibold ${col.headerClassName || ''}`}
+                >
+                  {col.header}
+                </th>
               ))}
             </tr>
-          ))}
-        </tbody>
-      </table>
+          </thead>
+          <tbody className="divide-y divide-[var(--bento-border)] text-[var(--bento-ink)]">
+            {data.map((item, idx) => (
+              <tr
+                key={keyExtractor(item, idx)}
+                onClick={() => onRowClick?.(item)}
+                className={`group transition-colors ${
+                  onRowClick
+                    ? 'cursor-pointer hover:bg-[var(--bento-surface-soft)]'
+                    : 'hover:bg-[var(--bento-surface-soft)]/60'
+                }`}
+              >
+                {columns.map((col) => (
+                  <td key={col.key} className={`px-5 py-3.5 ${col.className || ''}`}>
+                    {col.render
+                      ? col.render(item, idx)
+                      : String((item as Record<string, unknown>)[col.key] ?? '')}
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
 export default DataTable;
-

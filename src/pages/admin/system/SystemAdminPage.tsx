@@ -393,6 +393,9 @@ export const SystemAdminPage: React.FC = () => {
                             <option value="admin" className="bg-slate-900 text-white">
                               admin
                             </option>
+                            <option value="manager" className="bg-slate-900 text-white">
+                              manager
+                            </option>
                             <option value="staff" className="bg-slate-900 text-white">
                               staff
                             </option>
