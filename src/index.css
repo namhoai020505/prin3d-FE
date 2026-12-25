@@ -2,105 +2,6 @@
 @import "tailwindcss";
 @config "../tailwind.config.js";
 
-/* ============================================================
-   PAGE VIEW TRANSITION — Idea2Model / THE BOYS
-   Seamless contiguous conveyor transition running from left to right.
-   Sidebar is completely isolated and stays strictly frozen in place.
-   ============================================================ */
-
-/* 1. Sidebar is completely frozen and elevated above sliding pages */
-.app-sidebar {
-  view-transition-name: app-sidebar;
-}
-
-::view-transition-group(app-sidebar) {
-  z-index: 1000 !important;
-  animation: none !important;
-}
-
-::view-transition-old(app-sidebar),
-::view-transition-new(app-sidebar) {
-  animation: none !important;
-  mix-blend-mode: normal !important;
-}
-
-/* 2. Main content transition: contiguous conveyor running from left to right */
-::view-transition {
-  overflow: hidden;
-}
-
-::view-transition-group(root) {
-  animation: none !important;
-}
-
-::view-transition-old(root),
-::view-transition-new(root) {
-  animation: none !important;
-}
-
-/* 3. Sliding main content area */
-.app-main-content {
-  view-transition-name: app-main-content;
-}
-
-::view-transition-group(app-main-content) {
-  overflow: hidden;
-  animation-duration: 520ms;
-  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-::view-transition-image-pair(app-main-content) {
-  background: #070a0f;
-  isolation: isolate;
-  overflow: hidden;
-}
-
-::view-transition-old(app-main-content) {
-  animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) both vt-conveyor-exit-to-right;
-  mix-blend-mode: normal !important;
-  height: 100%;
-}
-
-::view-transition-new(app-main-content) {
-  animation: 520ms cubic-bezier(0.16, 1, 0.3, 1) both vt-conveyor-enter-from-left;
-  mix-blend-mode: normal !important;
-  height: 100%;
-}
-
-/* Old page slides out smoothly to the right (0% -> +100%) */
-@keyframes vt-conveyor-exit-to-right {
-  0% {
-    transform: translateX(0%);
-    opacity: 1;
-  }
-  100% {
-    transform: translateX(100%);
-    opacity: 0.25;
-  }
-}
-
-/* New page enters smoothly connected from the left (-100% -> 0%) */
-@keyframes vt-conveyor-enter-from-left {
-  0% {
-    transform: translateX(-100%);
-    opacity: 0.25;
-  }
-  100% {
-    transform: translateX(0%);
-    opacity: 1;
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  ::view-transition-old(root),
-  ::view-transition-new(root),
-  ::view-transition-old(app-sidebar),
-  ::view-transition-new(app-sidebar),
-  ::view-transition-old(app-main-content),
-  ::view-transition-new(app-main-content) {
-    animation: none !important;
-  }
-}
 @layer components {
   /* 3D Iridescent Floating Glass (Image 1 Ground Truth) */
   .glass-card-3d {
@@ -1156,6 +1057,42 @@ body.g2c-light-mode .g2c-footer .hover\:text-white:hover {
   font-family: 'Plus Jakarta Sans', sans-serif !important;
 }
 
+/* ==========================================================================
+   THE BOYS — BRAND-HARMONIZED TOAST NOTIFICATIONS
+   Warm Paper (#FCFBF8) + Espresso Ink (#181615) + Vermilion (#B83B2A) / Pine (#2F5D46)
+   Replaces default react-toastify dark/neon-green styling across the entire app
+   ========================================================================== */
+:root {
+  --toastify-color-light: #fcfbf8;
+  --toastify-color-dark: #1b1e23;
+  --toastify-color-success: #2f5d46;
+  --toastify-color-error: #b83b2a;
+  --toastify-color-warning: #a66a1d;
+  --toastify-color-info: #3a5a70;
+  --toastify-text-color-light: #181615;
+  --toastify-text-color-dark: #f4f3ef;
+  --toastify-color-progress-light: #b83b2a;
+  --toastify-color-progress-success: #2f5d46;
+  --toastify-color-progress-error: #b83b2a;
+  --toastify-color-progress-warning: #c4842d;
+  --toastify-color-progress-info: #4b7089;
+  --toastify-color-progress-bgo: 0.14;
+  --toastify-font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif;
+}
+
+@keyframes theboysToastIn {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -8px, 0) scale(0.97);
+    filter: blur(5px);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0);
+  }
+}
+
 .Toastify__toast-container {
   z-index: 9999;
   padding: 12px !important;
@@ -1165,92 +1102,223 @@ body.g2c-light-mode .g2c-footer .hover\:text-white:hover {
   top: 16px !important;
   right: 16px !important;
   width: auto !important;
-  max-width: 420px !important;
+  max-width: 416px !important;
 }
 
+.Toastify__toast.g2c-toast,
 .g2c-toast,
 .idea2model-toast {
   box-sizing: border-box !important;
-  width: 100% !important;
-  max-width: 400px !important;
-  min-height: 48px !important;
-  min-width: 280px !important;
-  border-radius: 14px !important;
-  border: 1px solid rgba(255, 255, 255, 0.12) !important;
-  background: rgba(12, 16, 23, 0.94) !important;
-  backdrop-filter: blur(16px) !important;
-  -webkit-backdrop-filter: blur(16px) !important;
-  color: #f1f5f9 !important;
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.8), 0 0 20px rgba(0, 240, 255, 0.08) !important;
-  overflow: hidden !important;
-  padding: 10px 14px !important;
-  margin-bottom: 10px !important;
-}
-
-.g2c-toast .Toastify__toast-body,
-.idea2model-toast .Toastify__toast-body {
+  position: relative !important;
+  display: flex !important;
   align-items: center !important;
-  gap: 10px !important;
-  margin: 0 !important;
-  padding: 0 !important;
-  min-width: 0 !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  gap: 11px !important;
+  width: 100% !important;
+  max-width: 392px !important;
+  min-width: 288px !important;
+  min-height: 54px !important;
+  padding: 12px 14px 14px 14px !important;
+  margin-bottom: 10px !important;
+  border-radius: 20px !important;
+  border: 1px solid rgba(24, 22, 21, 0.09) !important;
+  background: rgba(252, 251, 248, 0.96) !important;
+  backdrop-filter: blur(18px) saturate(1.15) !important;
+  -webkit-backdrop-filter: blur(18px) saturate(1.15) !important;
+  color: #181615 !important;
+  font-family: 'Plus Jakarta Sans', 'Inter', system-ui, sans-serif !important;
   font-size: 0.8125rem !important;
   font-weight: 600 !important;
-  line-height: 1.35 !important;
+  line-height: 1.4 !important;
+  letter-spacing: -0.01em !important;
+  box-shadow:
+    0 18px 40px -12px rgba(24, 22, 20, 0.14),
+    0 4px 12px rgba(24, 22, 20, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85) !important;
+  overflow: hidden !important;
+}
+
+.Toastify__slide-enter--top-right.g2c-toast {
+  animation-duration: 0.32s !important;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.Toastify__slide-exit--top-right.g2c-toast {
+  animation-duration: 0.22s !important;
+  animation-timing-function: cubic-bezier(0.4, 0, 1, 1) !important;
+  pointer-events: none !important;
 }
 
 .g2c-toast .Toastify__toast-icon,
 .idea2model-toast .Toastify__toast-icon {
   flex: 0 0 auto !important;
-  margin-inline-end: 4px !important;
-  width: 20px !important;
+  width: auto !important;
+  margin-inline-end: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
 }
 
-.g2c-toast .Toastify__toast-body > div:last-child,
-.idea2model-toast .Toastify__toast-body > div:last-child {
+.g2c-toast [role='alert'],
+.g2c-toast .Toastify__toast-body,
+.idea2model-toast .Toastify__toast-body {
+  display: flex !important;
+  align-items: center !important;
+  gap: 11px !important;
+  flex: 1 1 auto !important;
+  margin: 0 !important;
+  padding: 0 !important;
   min-width: 0 !important;
+  color: inherit !important;
   overflow-wrap: anywhere !important;
   word-break: break-word !important;
 }
 
-.g2c-toast-progress,
-.idea2model-toast-progress {
-  background: linear-gradient(90deg, #00f0ff, #22d3ee) !important;
-  height: 3px !important;
+.theboys-toast-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 9999px;
+  flex-shrink: 0;
+}
+
+.theboys-toast-badge--success {
+  background-color: #e6f2e8;
+  color: #2f5d46;
+  box-shadow: inset 0 0 0 1px rgba(47, 93, 70, 0.14);
+}
+
+.theboys-toast-badge--error {
+  background-color: #fbeae7;
+  color: #b83b2a;
+  box-shadow: inset 0 0 0 1px rgba(184, 59, 42, 0.16);
+}
+
+.theboys-toast-badge--warning {
+  background-color: #f6f0e2;
+  color: #9a6318;
+  box-shadow: inset 0 0 0 1px rgba(154, 99, 24, 0.16);
+}
+
+.theboys-toast-badge--info {
+  background-color: #eaf0f4;
+  color: #3a5a70;
+  box-shadow: inset 0 0 0 1px rgba(58, 90, 112, 0.14);
+}
+
+.theboys-toast-close {
+  margin-left: auto;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 9999px;
+  border: none;
+  background: transparent;
+  color: #7d7973;
+  cursor: pointer;
+  transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.theboys-toast-close:hover {
+  background-color: rgba(24, 22, 21, 0.06);
+  color: #181615;
 }
 
 .Toastify__toast--success.g2c-toast,
 .Toastify__toast--success.idea2model-toast {
-  border-color: rgba(16, 185, 129, 0.45) !important;
-  background: rgba(10, 24, 18, 0.95) !important;
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.8), 0 0 24px rgba(16, 185, 129, 0.12) !important;
+  border-color: rgba(47, 93, 70, 0.22) !important;
+  background: linear-gradient(135deg, rgba(252, 251, 248, 0.98) 0%, rgba(243, 248, 244, 0.96) 100%) !important;
 }
 
 .Toastify__toast--error.g2c-toast,
 .Toastify__toast--error.idea2model-toast {
-  border-color: rgba(239, 68, 68, 0.45) !important;
-  background: rgba(28, 10, 14, 0.95) !important;
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.8), 0 0 24px rgba(239, 68, 68, 0.12) !important;
+  border-color: rgba(184, 59, 42, 0.24) !important;
+  background: linear-gradient(135deg, rgba(252, 251, 248, 0.98) 0%, rgba(253, 244, 242, 0.96) 100%) !important;
 }
 
 .Toastify__toast--warning.g2c-toast,
 .Toastify__toast--warning.idea2model-toast {
-  border-color: rgba(245, 158, 11, 0.5) !important;
-  background: rgba(28, 20, 10, 0.95) !important;
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.8), 0 0 24px rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(154, 99, 24, 0.24) !important;
+  background: linear-gradient(135deg, rgba(252, 251, 248, 0.98) 0%, rgba(251, 247, 238, 0.96) 100%) !important;
 }
 
 .Toastify__toast--info.g2c-toast,
 .Toastify__toast--info.idea2model-toast {
-  border-color: rgba(0, 240, 255, 0.4) !important;
-  background: rgba(8, 20, 28, 0.95) !important;
-  box-shadow: 0 16px 36px -4px rgba(0, 0, 0, 0.8), 0 0 24px rgba(0, 240, 255, 0.12) !important;
+  border-color: rgba(58, 90, 112, 0.20) !important;
+  background: linear-gradient(135deg, rgba(252, 251, 248, 0.98) 0%, rgba(244, 247, 250, 0.96) 100%) !important;
+}
+
+.g2c-toast .Toastify__progress-bar--wrp,
+.idea2model-toast .Toastify__progress-bar--wrp {
+  height: 2.5px !important;
+}
+
+.g2c-toast-progress,
+.idea2model-toast-progress {
+  height: 2.5px !important;
+  opacity: 0.85 !important;
+}
+
+.Toastify__toast--success .g2c-toast-progress {
+  background: #2f5d46 !important;
+}
+
+.Toastify__toast--error .g2c-toast-progress {
+  background: #b83b2a !important;
+}
+
+.Toastify__toast--warning .g2c-toast-progress {
+  background: #c4842d !important;
+}
+
+.Toastify__toast--info .g2c-toast-progress {
+  background: #4b7089 !important;
 }
 
 .Toastify__close-button {
-  color: #94a3b8 !important;
+  color: #7d7973 !important;
   opacity: 0.8 !important;
+}
+
+/* Dark mode harmony when Obsidian Bento theme is active on root */
+html.dark .Toastify__toast.g2c-toast {
+  background: rgba(27, 30, 35, 0.95) !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+  color: #f4f3ef !important;
+  box-shadow: 0 18px 40px -10px rgba(0, 0, 0, 0.55) !important;
+}
+
+html.dark .theboys-toast-badge--success {
+  background-color: rgba(89, 168, 127, 0.18);
+  color: #79c99e;
+}
+
+html.dark .theboys-toast-badge--error {
+  background-color: rgba(224, 90, 71, 0.18);
+  color: #f07665;
+}
+
+html.dark .theboys-toast-badge--warning {
+  background-color: rgba(223, 199, 157, 0.16);
+  color: #e4c07e;
+}
+
+html.dark .theboys-toast-badge--info {
+  background-color: rgba(158, 183, 199, 0.16);
+  color: #a8c7dc;
+}
+
+html.dark .theboys-toast-close {
+  color: #9b9791;
+}
+
+html.dark .theboys-toast-close:hover {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: #f4f3ef;
 }
 
 @media (max-width: 640px) {
@@ -1264,12 +1332,14 @@ body.g2c-light-mode .g2c-footer .hover\:text-white:hover {
     transform: none !important;
   }
 
+  .Toastify__toast.g2c-toast,
   .g2c-toast,
   .idea2model-toast {
     margin-left: 0 !important;
     margin-right: 0 !important;
     margin-bottom: 8px !important;
     max-width: 100% !important;
+    border-radius: 18px !important;
   }
 }
 /* ==========================================================================
@@ -2017,51 +2087,56 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
 
 /* ============================================================
    SOFT UI / MODERN NEUMORPHISM AUTH THEME (LIGHT ↔ DARK)
+   Harmonized with Solid Vermilion #B83B2A Outer Stage & Cream Paper #F6F3EE Iris
    ============================================================ */
 .soft-auth-root[data-theme="light"] {
-  --soft-bg: #e7edf2;
-  --soft-surface: #e7edf2;
-  --soft-surface-hi: #f1f6fa;
-  --soft-surface-lo: #dfe6ec;
-  --soft-inset-bg: #e3eaf0;
-  --soft-text: #141923;
-  --soft-text-muted: #768496;
-  --soft-text-placeholder: #97a5b7;
+  --soft-stage-outer: #B83B2A;
+  --soft-stage-iris: #F6F3EE;
+  --soft-bg: #F6F3EE;
+  --soft-surface: #F6F3EE;
+  --soft-surface-hi: #FCFBF8;
+  --soft-surface-lo: #EDE8E0;
+  --soft-inset-bg: #EEEAE2;
+  --soft-text: #1B1816;
+  --soft-text-muted: #766D65;
+  --soft-text-placeholder: #A39A91;
   --soft-accent: #B83B2A;
   --soft-accent-hover: #9E2F20;
   --soft-accent-glow: rgba(184, 59, 42, 0.24);
   --soft-accent-soft: rgba(184, 59, 42, 0.11);
   --soft-danger: #c53030;
-  --soft-ring-track: rgba(148, 163, 184, 0.24);
-  --soft-divider: rgba(148, 163, 184, 0.28);
-  --soft-shadow-light: rgba(255, 255, 255, 0.94);
-  --soft-shadow-dark: rgba(163, 177, 198, 0.56);
+  --soft-ring-track: rgba(138, 125, 112, 0.22);
+  --soft-divider: rgba(138, 125, 112, 0.24);
+  --soft-shadow-light: rgba(255, 253, 249, 0.96);
+  --soft-shadow-dark: rgba(164, 150, 134, 0.44);
   --soft-card-shadow:
-    -12px -12px 28px rgba(255, 255, 255, 0.55),
-    18px 22px 48px rgba(15, 23, 42, 0.20),
-    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.90),
-    inset -1.5px -1.5px 3px rgba(163, 177, 198, 0.28);
+    0 28px 72px rgba(48, 10, 6, 0.38),
+    0 6px 20px rgba(48, 10, 6, 0.22),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.94),
+    inset -1.5px -1.5px 3px rgba(164, 150, 134, 0.24);
   --soft-raised-shadow:
     -5px -5px 12px var(--soft-shadow-light),
     6px 6px 14px var(--soft-shadow-dark),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.80);
+    inset 1px 1px 1px rgba(255, 255, 255, 0.84);
   --soft-raised-hover-shadow:
     -7px -7px 16px var(--soft-shadow-light),
-    8px 8px 18px rgba(154, 170, 190, 0.66),
-    inset 1px 1px 1px rgba(255, 255, 255, 0.88);
+    8px 8px 18px rgba(148, 133, 118, 0.54),
+    inset 1px 1px 1px rgba(255, 255, 255, 0.90);
   --soft-medallion-shadow:
     -9px -9px 20px var(--soft-shadow-light),
-    10px 10px 22px rgba(163, 177, 198, 0.60),
-    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.85);
+    10px 10px 22px rgba(154, 139, 124, 0.48),
+    inset 1.5px 1.5px 2px rgba(255, 255, 255, 0.88);
   --soft-inset-shadow:
-    inset 5px 5px 10px rgba(163, 177, 198, 0.52),
-    inset -5px -5px 10px rgba(255, 255, 255, 0.92);
+    inset 5px 5px 10px rgba(164, 150, 134, 0.44),
+    inset -5px -5px 10px rgba(255, 253, 249, 0.94);
   --soft-inset-subtle-shadow:
-    inset 3px 3px 7px rgba(163, 177, 198, 0.44),
-    inset -3px -3px 7px rgba(255, 255, 255, 0.88);
+    inset 3px 3px 7px rgba(164, 150, 134, 0.36),
+    inset -3px -3px 7px rgba(255, 253, 249, 0.90);
 }
 
 .soft-auth-root[data-theme="dark"] {
+  --soft-stage-outer: #6B1F16;
+  --soft-stage-iris: #171B23;
   --soft-bg: #171b23;
   --soft-surface: #1a1f28;
   --soft-surface-hi: #222834;
@@ -2149,6 +2224,21 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
   transition: background 0.35s ease, box-shadow 0.35s ease;
 }
 
+.soft-medallion-morph {
+  background: var(--soft-stage-iris);
+  box-shadow:
+    0 20px 48px rgba(58, 12, 6, 0.36),
+    inset 1.5px 1.5px 3px rgba(255, 255, 255, 0.92),
+    inset -1.5px -1.5px 4px rgba(164, 150, 134, 0.25);
+}
+
+.soft-auth-root[data-theme="dark"] .soft-medallion-morph {
+  background: var(--soft-stage-iris);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.65),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.08);
+}
+
 .soft-medallion-core {
   background: var(--soft-inset-bg);
   box-shadow: var(--soft-inset-subtle-shadow);
@@ -2173,8 +2263,17 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
     0 0 0 1.5px var(--soft-accent-glow);
 }
 
-.soft-inset-field input::placeholder {
-  color: var(--soft-text-placeholder);
+.soft-auth-root .soft-inset-field input,
+body.g2c-light-mode .soft-auth-root .soft-inset-field input {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--soft-text) !important;
+  box-shadow: none !important;
+}
+
+.soft-auth-root .soft-inset-field input::placeholder,
+body.g2c-light-mode .soft-auth-root .soft-inset-field input::placeholder {
+  color: var(--soft-text-placeholder) !important;
 }
 
 .soft-inset-field input::-ms-reveal,
@@ -2184,8 +2283,11 @@ body:not(.g2c-light-mode) .asme-footer-stage .bg-white * {
 
 .soft-inset-field input:-webkit-autofill,
 .soft-inset-field input:-webkit-autofill:hover,
-.soft-inset-field input:-webkit-autofill:focus {
-  -webkit-text-fill-color: var(--soft-text);
-  -webkit-box-shadow: 0 0 0 1000px var(--soft-inset-bg) inset;
+.soft-inset-field input:-webkit-autofill:focus,
+body.g2c-light-mode .soft-auth-root .soft-inset-field input:-webkit-autofill {
+  -webkit-text-fill-color: var(--soft-text) !important;
+  -webkit-box-shadow: 0 0 0 1000px var(--soft-inset-bg) inset !important;
+  background-color: transparent !important;
+  caret-color: var(--soft-text);
   transition: background-color 9999s ease-in-out 0s;
 }
