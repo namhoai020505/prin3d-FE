@@ -1,16 +1,14 @@
 import { useEffect, useState } from 'react';
 import { useVTNavigate as useNavigate } from '../../hooks/useVTNavigate';
 import {
+  ArrowRight,
   Box,
-  Coins,
   CreditCard,
+  Loader2,
   LogOut,
   Mail,
   Printer,
-  Sparkles,
-  Zap,
   ShieldAlert,
-  Loader2,
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getMe, logout, revokeAllSessions, type CurrentUserDto } from '../../services/authService';
@@ -40,7 +38,27 @@ export default function Profile() {
   };
 
   useEffect(() => {
-    void fetchProfile();
+    let active = true;
+    void (async () => {
+      try {
+        const data = await getMe();
+        if (active) {
+          setUser(data);
+          setError(null);
+        }
+      } catch (err: unknown) {
+        if (active) {
+          const msg =
+            err instanceof Error ? err.message : 'Không thể tải thông tin tài khoản.';
+          setError(msg);
+        }
+      } finally {
+        if (active) setIsLoading(false);
+      }
+    })();
+    return () => {
+      active = false;
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -58,7 +76,7 @@ export default function Profile() {
     setIsRevoking(true);
     try {
       await revokeAllSessions();
-      toast.success('Đã thu hồi toàn bộ phiên đăng nhập thành công.');
+      toast.success('Đã thu hồi toàn bộ phiên đăng nhập.');
       navigate('/');
       window.dispatchEvent(new CustomEvent('idea2model:open-login-modal', { detail: { mode: 'login' } }));
     } catch {
@@ -71,43 +89,41 @@ export default function Profile() {
   const getRoleLabel = (role?: string) => {
     switch (role) {
       case 'admin':
-        return 'Quản trị viên (Admin)';
+        return 'Quản trị viên';
       case 'staff':
-        return 'Nhân viên vận hành (Staff)';
+        return 'Nhân viên vận hành';
       case 'cus':
       default:
-        return 'Thành viên tiêu chuẩn';
+        return 'Thành viên';
     }
   };
 
   const trialCredits =
     (user as unknown as { trialCredits?: number })?.trialCredits ??
     user?.freeTrialRemaining ??
-    1;
+    0;
 
   return (
-    <div className="min-h-screen bg-[#F6F3EE] text-[#231F1E]">
-      {/* Hero Header */}
-      <section className="relative overflow-hidden pt-12 pb-10 px-4 sm:px-6 lg:px-8 border-b border-[#E2D9D0] bg-[#FFFFFF]">
-        <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center sm:items-start justify-between gap-6">
-          <div className="flex flex-col sm:flex-row items-center sm:items-start gap-5 text-center sm:text-left">
-            <div className="w-20 h-20 rounded-2xl bg-[#FDF2F0] border border-[#B83B2A]/20 p-1 flex items-center justify-center shadow-sm">
-              <div className="w-full h-full rounded-xl bg-[#FFFFFF] flex items-center justify-center text-[#B83B2A] text-2xl font-black uppercase">
-                {user?.fullName?.slice(0, 1) || 'U'}
-              </div>
+    <div className="bg-[#F6F3EE] text-[#231F1E] pb-12">
+      {/* Page Header */}
+      <section className="bg-[#FDFBF7] border-b border-[#231F1E]/8">
+        <div className="max-w-5xl mx-auto px-6 sm:px-8 py-10 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-2xl bg-[#EFE9DF] border border-[#231F1E]/10 flex items-center justify-center text-[#231F1E] text-xl font-medium shrink-0">
+              {(user?.fullName || 'U').slice(0, 1).toUpperCase()}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="flex flex-wrap items-center justify-center sm:justify-start gap-2.5">
-                <h1 className="text-2xl sm:text-3xl font-extrabold text-[#231F1E]">
-                  {user?.fullName || 'Người dùng'}
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <h1 className="text-[28px] font-medium leading-[1.15] tracking-[-0.02em] text-[#231F1E]">
+                  {user?.fullName || 'Tài khoản cá nhân'}
                 </h1>
-                <span className="px-2.5 py-0.5 rounded-full bg-[#EFEAE2] border border-[#E2D9D0] text-[#7A706C] text-xs font-semibold">
+                <span className="font-mono text-xs text-[#7B7266] px-2 py-0.5 rounded-md bg-[#F6F3EE] border border-[#231F1E]/8">
                   {getRoleLabel(user?.role)}
                 </span>
               </div>
-              <p className="text-xs sm:text-sm text-[#7A706C] flex items-center justify-center sm:justify-start gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#B83B2A]" />
+              <p className="text-sm text-[#5E554A] flex items-center gap-2">
+                <Mail className="w-4 h-4 text-[#7B7266]" strokeWidth={1.5} />
                 <span>{user?.email || 'email@domain.com'}</span>
               </p>
             </div>
@@ -118,13 +134,12 @@ export default function Profile() {
               type="button"
               onClick={handleRevokeAllSessions}
               disabled={isRevoking}
-              className="px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 hover:bg-rose-100 text-rose-700 text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer shadow-sm disabled:opacity-50"
-              title="Đăng xuất khỏi mọi thiết bị đang đăng nhập"
+              className="h-9 px-3.5 rounded-lg border border-[#DC2626]/25 bg-[#FDFBF7] hover:bg-red-50 text-[#DC2626] text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer disabled:opacity-50"
             >
               {isRevoking ? (
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-rose-600" />
+                <Loader2 className="w-4 h-4 animate-spin" strokeWidth={1.5} />
               ) : (
-                <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+                <ShieldAlert className="w-4 h-4" strokeWidth={1.5} />
               )}
               <span>Đăng xuất mọi thiết bị</span>
             </button>
@@ -132,9 +147,9 @@ export default function Profile() {
             <button
               type="button"
               onClick={handleLogout}
-              className="px-4 py-2 rounded-xl border border-[#E2D9D0] bg-[#FFFFFF] hover:bg-[#EFEAE2] text-[#7A706C] hover:text-[#231F1E] text-xs font-semibold transition-all flex items-center gap-2 cursor-pointer shadow-sm"
+              className="h-9 px-3.5 rounded-lg border border-[#231F1E]/12 bg-[#FDFBF7] hover:bg-[#EFE9DF] text-[#231F1E] text-xs font-medium inline-flex items-center gap-2 transition-colors duration-150 cursor-pointer"
             >
-              <LogOut className="w-4 h-4 text-[#7A706C]" />
+              <LogOut className="w-4 h-4 text-[#5E554A]" strokeWidth={1.5} />
               <span>Đăng xuất</span>
             </button>
           </div>
@@ -142,152 +157,115 @@ export default function Profile() {
       </section>
 
       {/* Main Content */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 space-y-8">
+      <div className="max-w-5xl mx-auto px-6 sm:px-8 py-10 space-y-10">
         {isLoading ? (
-          <div className="py-20 flex flex-col items-center justify-center gap-3">
-            <div className="w-8 h-8 border-2 border-[#B83B2A]/30 border-t-[#B83B2A] rounded-full animate-spin" />
-            <p className="text-xs text-[#7A706C] font-medium">Đang tải dữ liệu hồ sơ...</p>
+          <div className="py-16 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-6 h-6 animate-spin text-[#5E554A]" strokeWidth={1.5} />
+            <p className="text-xs text-[#7B7266]">Đang tải dữ liệu hồ sơ</p>
           </div>
         ) : error ? (
-          <div className="p-6 rounded-2xl bg-[#FFFFFF] border border-rose-200 text-center space-y-3 shadow-sm">
-            <p className="text-xs text-rose-700 font-medium">{error}</p>
+          <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#DC2626]/20 text-center space-y-3">
+            <p className="text-sm text-[#DC2626]">{error}</p>
             <button
               type="button"
               onClick={() => void fetchProfile()}
-              className="px-4 py-1.5 text-xs font-semibold bg-[#B83B2A] hover:bg-[#9E2F20] text-white rounded-xl transition-colors cursor-pointer"
+              className="h-9 px-4 rounded-lg bg-[#231F1E] text-[#FDFBF7] text-xs font-medium cursor-pointer"
             >
               Tải lại
             </button>
           </div>
         ) : (
           <>
-            {/* Credit Overview Cards */}
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#231F1E] mb-4 flex items-center gap-2">
-                <Coins className="w-4 h-4 text-[#B83B2A]" />
-                <span>Tài Khoản &amp; Lượt Tạo</span>
+            {/* Stat Cards — Pure numbers, no decorative icons */}
+            <section className="space-y-4">
+              <h2 className="text-base font-medium text-[#231F1E]">
+                Số dư lượt tạo mô hình
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
-                {/* Free Trial Credits */}
-                <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E2D9D0] shadow-sm flex flex-col justify-between hover:border-[#B83B2A]/40 transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#7A706C] font-semibold">Lượt dùng thử (Free)</span>
-                    <Sparkles className="w-4 h-4 text-[#B83B2A]" />
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold text-[#231F1E] font-mono tabular-nums">
+                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
+                  <span className="text-xs text-[#5E554A]">Lượt dùng thử miễn phí</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
                       {trialCredits}
                     </span>
-                    <span className="text-xs text-[#7A706C]">lượt</span>
+                    <span className="text-xs text-[#7B7266]">lượt</span>
                   </div>
                 </div>
 
-                {/* Purchased Credits */}
-                <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E2D9D0] shadow-sm flex flex-col justify-between hover:border-[#B83B2A]/40 transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#7A706C] font-semibold">Lượt mua thêm</span>
+                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs text-[#5E554A]">Lượt đã mua</span>
                     <button
                       type="button"
                       onClick={() => setIsTopUpOpen(true)}
-                      className="px-2.5 py-1 rounded-lg bg-[#B83B2A] hover:bg-[#9E2F20] text-white text-[11px] font-bold flex items-center gap-1 shadow-sm transition-all cursor-pointer"
+                      className="h-7 px-2.5 rounded-md bg-[#B83B2A] hover:bg-[#9E2F20] text-[#FDFBF7] text-xs font-medium transition-colors duration-150 cursor-pointer"
                     >
-                      <Zap className="w-3 h-3" />
-                      <span>+ Nạp thêm</span>
+                      + Nạp thêm
                     </button>
                   </div>
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold text-[#B83B2A] font-mono tabular-nums">
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
                       {user?.purchasedRemaining ?? 0}
                     </span>
-                    <span className="text-xs text-[#7A706C]">lượt</span>
+                    <span className="text-xs text-[#7B7266]">lượt</span>
                   </div>
                 </div>
 
-                {/* Total Used */}
-                <div className="p-5 rounded-2xl bg-[#FFFFFF] border border-[#E2D9D0] shadow-sm flex flex-col justify-between hover:border-[#B83B2A]/40 transition-all">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs text-[#7A706C] font-semibold">Mô hình đã tạo</span>
-                    <Box className="w-4 h-4 text-[#B83B2A]" />
-                  </div>
-                  <div className="mt-3 flex items-baseline gap-1.5">
-                    <span className="text-3xl font-extrabold text-[#231F1E] font-mono tabular-nums">
+                <div className="p-6 rounded-2xl bg-[#FDFBF7] border border-[#231F1E]/10 flex flex-col justify-between gap-4">
+                  <span className="text-xs text-[#5E554A]">Mô hình đã tạo</span>
+                  <div className="flex items-baseline gap-2">
+                    <span className="text-[32px] font-medium leading-none font-mono tabular-nums text-[#231F1E]">
                       {user?.totalUsed ?? 0}
                     </span>
-                    <span className="text-xs text-[#7A706C]">mẫu 3D</span>
+                    <span className="text-xs text-[#7B7266]">mẫu 3D</span>
                   </div>
                 </div>
               </div>
-            </div>
+            </section>
 
-            {/* Quick Actions */}
-            <div>
-              <h2 className="text-sm font-bold uppercase tracking-wider text-[#231F1E] mb-4 flex items-center gap-2">
-                <Sparkles className="w-4 h-4 text-[#B83B2A]" />
-                <span>Truy cập nhanh</span>
+            {/* Quick Access */}
+            <section className="space-y-4">
+              <h2 className="text-base font-medium text-[#231F1E]">
+                Truy cập nhanh
               </h2>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                <button
-                  type="button"
-                  onClick={() => navigate('/create')}
-                  className="p-4 rounded-xl bg-[#FFFFFF] hover:bg-[#EFEAE2]/50 border border-[#E2D9D0] hover:border-[#B83B2A]/40 flex items-center justify-between transition-all cursor-pointer group shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#FDF2F0] border border-[#B83B2A]/20 flex items-center justify-center text-[#B83B2A] group-hover:scale-105 transition-transform">
-                      <Box className="w-4.5 h-4.5" />
-                    </div>
-                    <span className="font-bold text-sm text-[#231F1E] group-hover:text-[#B83B2A] transition-colors">
-                      Studio 3D
-                    </span>
-                  </div>
-                  <span className="text-[#7A706C] group-hover:text-[#B83B2A] group-hover:translate-x-0.5 transition-all text-sm font-bold">
-                    →
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/ticket-prices')}
-                  className="p-4 rounded-xl bg-[#FFFFFF] hover:bg-[#EFEAE2]/50 border border-[#E2D9D0] hover:border-[#B83B2A]/40 flex items-center justify-between transition-all cursor-pointer group shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#FDF2F0] border border-[#B83B2A]/20 flex items-center justify-center text-[#B83B2A] group-hover:scale-105 transition-transform">
-                      <CreditCard className="w-4.5 h-4.5" />
-                    </div>
-                    <span className="font-bold text-sm text-[#231F1E] group-hover:text-[#B83B2A] transition-colors">
-                      Bảng Giá
-                    </span>
-                  </div>
-                  <span className="text-[#7A706C] group-hover:text-[#B83B2A] group-hover:translate-x-0.5 transition-all text-sm font-bold">
-                    →
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => navigate('/my-bookings')}
-                  className="p-4 rounded-xl bg-[#FFFFFF] hover:bg-[#EFEAE2]/50 border border-[#E2D9D0] hover:border-[#B83B2A]/40 flex items-center justify-between transition-all cursor-pointer group shadow-sm"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-[#FDF2F0] border border-[#B83B2A]/20 flex items-center justify-center text-[#B83B2A] group-hover:scale-105 transition-transform">
-                      <Printer className="w-4.5 h-4.5" />
-                    </div>
-                    <span className="font-bold text-sm text-[#231F1E] group-hover:text-[#B83B2A] transition-colors">
-                      Đơn Hàng
-                    </span>
-                  </div>
-                  <span className="text-[#7A706C] group-hover:text-[#B83B2A] group-hover:translate-x-0.5 transition-all text-sm font-bold">
-                    →
-                  </span>
-                </button>
+                {[
+                  { label: 'Studio 3D', desc: 'Tạo và xem mô hình 3D', path: '/create', icon: Box },
+                  { label: 'Bảng giá', desc: 'Gói lượt tạo và vật liệu in', path: '/ticket-prices', icon: CreditCard },
+                  { label: 'Đơn hàng', desc: 'Theo dõi tiến độ gia công', path: '/my-bookings', icon: Printer },
+                ].map((item) => {
+                  const Icon = item.icon;
+                  return (
+                    <button
+                      key={item.path}
+                      type="button"
+                      onClick={() => navigate(item.path)}
+                      className="p-5 rounded-2xl bg-[#FDFBF7] hover:bg-[#EFE9DF]/60 border border-[#231F1E]/10 flex items-center justify-between gap-4 text-left transition-colors duration-150 cursor-pointer group"
+                    >
+                      <div className="flex items-center gap-3.5">
+                        <div className="w-9 h-9 rounded-lg bg-[#F6F3EE] border border-[#231F1E]/8 flex items-center justify-center text-[#5E554A] shrink-0">
+                          <Icon className="w-4 h-4" strokeWidth={1.5} />
+                        </div>
+                        <div>
+                          <div className="text-sm font-medium text-[#231F1E]">{item.label}</div>
+                          <div className="text-xs text-[#7B7266] mt-0.5">{item.desc}</div>
+                        </div>
+                      </div>
+                      <ArrowRight
+                        className="w-4 h-4 text-[#7B7266] group-hover:text-[#231F1E] transition-colors shrink-0"
+                        strokeWidth={1.5}
+                      />
+                    </button>
+                  );
+                })}
               </div>
-            </div>
+            </section>
           </>
         )}
       </div>
 
-      {/* Credit Top-Up Modal */}
       {isTopUpOpen && (
         <CreditTopUpModal
           isOpen={isTopUpOpen}
@@ -296,7 +274,9 @@ export default function Profile() {
             try {
               const fresh = await getMe();
               setUser(fresh);
-            } catch {}
+            } catch {
+              // Ignore silent refresh error
+            }
           }}
           initialBalance={user?.purchasedRemaining}
         />
